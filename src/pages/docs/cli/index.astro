@@ -65,12 +65,23 @@ const metadata = docsMetadata("/docs/cli")
             <li><code>-v, --verbose</code>: write extra debug logs</li>
             <li><code>--log-output &lt;path&gt;</code>: write logs to a specific file</li>
             <li><code>--log-level &lt;level&gt;</code>: log severity: <code>debug</code>, <code>info</code>,{" "}<code>warn</code> or <code>error</code> (default <code>info</code>); <code>--verbose</code> overrides it (<code>v1.4.2+</code>)</li>
+            <li><code>--no-update-check</code>: don&apos;t check for a newer release (see{" "}<a href="#update-check">Update check</a>)</li>
             <li><code>--version</code>: print the same line as <a href="/docs/cli/version/"><code>gooze version</code></a> (<code>v1.4.2+</code>)</li>
           </ul>
           <p>Flags that only apply to one command, such as <code>--coverage-profile</code>, are listed on that
             command&apos;s page (see <a href="/docs/cli/run/#flags"><code>gooze run</code></a>).</p>
           <p>Tip: flags can change between versions.
             If you are unsure, run <code>gooze --help</code> or <code>gooze run --help</code>.</p>
+        </div>
+        <div id="update-check">
+          <h2>Update check</h2>
+          <p>In <code>v1.3.0+</code>, when a newer release than yours is out, Gooze prints a line to
+            stderr when the command ends, and the TUI shows it in its title:</p>
+          <CodeBlock lang="text" code="gooze v1.6.1 is available (you have v1.5.1). Update: go install gooze.dev/pkg/gooze@latest" />
+          <p>The answer comes from a cache in your user cache directory, which Gooze refreshes in the
+            background from the Go module proxy at most once a day. Nothing waits for the network,
+            so being offline has no effect. Builds without a release version, such as{" "}<code>(devel)</code>, don&apos;t check.</p>
+          <p>Turn it off with <code>no_update_check: true</code> in <code>gooze.yaml</code>,{" "}<code>--no-update-check</code>, or <code>GOOZE_NO_UPDATE_CHECK=true</code>.</p>
         </div>
         <div id="exit-codes">
           <h2>Exit codes</h2>
