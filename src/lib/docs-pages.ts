@@ -446,6 +446,24 @@ export const docsFlags: DocsFlag[] = [
       "Skip mutations on lines a Go coverage profile shows as uncovered, reporting them as not_covered.",
   },
   {
+    flag: "--coverage-conditions",
+    command: "gooze run",
+    href: "/docs/cli/run#coverage-conditions",
+    description: "With a coverage profile, report a condition's mutants as not_covered when the code it guards never ran.",
+  },
+  {
+    flag: "--arid",
+    command: "gooze run",
+    href: "/docs/usage/ignoring-code#arid",
+    description: "Leave out the mutants of logging, flag, metrics and time code that only such a test could kill.",
+  },
+  {
+    flag: "--ignored",
+    command: "gooze run",
+    href: "/docs/usage/ignoring-code#arid",
+    description: "List the mutants that directives or --arid leave out, with their reasons, without running tests.",
+  },
+  {
     flag: "--shard",
     alias: "-s",
     command: "gooze run",
@@ -458,6 +476,12 @@ export const docsFlags: DocsFlag[] = [
     command: "gooze report view",
     href: "/docs/cli/report#view",
     description: "List every mutation with its status and diff instead of the per-file summary.",
+  },
+  {
+    flag: "--max-per-file",
+    command: "gooze report view",
+    href: "/docs/cli/report#view-max-per-file",
+    description: "List the survivors of at most N lines per file, then count the rest.",
   },
   // global flags
   {
@@ -486,6 +510,12 @@ export const docsFlags: DocsFlag[] = [
     command: "global",
     href: "/docs/cli#global-flags",
     description: "Path to the gooze log file.",
+  },
+  {
+    flag: "--no-update-check",
+    command: "global",
+    href: "/docs/cli#update-check",
+    description: "Don't check for a newer gooze release.",
   },
 ]
 

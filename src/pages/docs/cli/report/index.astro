@@ -146,6 +146,15 @@ const metadata = docsMetadata("/docs/cli/report")
               errors are collapsible sections of the job log, and the survivors and build errors
               start collapsed. Elsewhere the output doesn&apos;t change.</p>
           </div>
+          <div id="view-max-per-file">
+            <h3>Fewer lines per file (--max-per-file)</h3>
+            <p>In <code>v1.8.0+</code>, <code>--max-per-file N</code> (<code>report.max_per_file</code>)
+              lists the survivors of at most <code>N</code> lines per file, then{" "}<code>path: and M more lines</code> for the rest of that file. It applies to the text
+              summary and the <code>github</code> annotations. The other formats, the score and the
+              thresholds still take every survivor. <code>0</code>, the default, lists every line,
+              and a negative value exits with code <code>2</code>.</p>
+            <CodeBlock lang="bash" code="gooze report view --by-line --max-per-file 3" />
+          </div>
           <div id="view-by-line">
             <h3>One entry per line (--by-line)</h3>
             <p>One weak line often has several surviving mutants, and one test usually kills them

@@ -179,6 +179,26 @@ const runFlags: RunFlag[] = [
     configKey: "run.coverage_profile",
   },
   {
+    flag: "--coverage-conditions",
+    description:
+      "`v1.8.0+`. With `--coverage-profile`, also report the mutants of a condition as `not_covered` when the code it guards never ran. `--coverage-conditions=false` runs them. See Conditions of untested branches below. Env: `GOOZE_RUN_COVERAGE_CONDITIONS`.",
+    defaultValue: "true",
+    configKey: "run.coverage_conditions",
+  },
+  {
+    flag: "--arid",
+    description:
+      "`v1.8.0+`. Leave out the mutants of arid code: logging, flag, metrics and tracing calls, time values handed to timers, timeouts and deadlines, and the conditions that only guard them. See [Arid code](/docs/usage/ignoring-code/#arid). Env: `GOOZE_ARID_ENABLED`.",
+    defaultValue: "false",
+    configKey: "arid.enabled",
+  },
+  {
+    flag: "--ignored",
+    description:
+      "`v1.8.0+`. List the mutants that `//gooze:ignore` directives (and, with `--arid`, arid code) keep from being tested, with their reasons, without running tests. Not with `--estimate`.",
+    defaultValue: "false",
+  },
+  {
     flag: "--workspace",
     description:
       "How each mutant is built: `overlay` builds it in your project through `go test -overlay`, without writing or copying your files; `deep-copy` tests it in a copy of the project per worker. See Workspace below. Env: `GOOZE_RUN_WORKSPACE`.",
@@ -471,6 +491,14 @@ gooze run --coverage-profile coverage.out ./...`} />
           <p>A <code>not_covered</code> mutation counts as a
             survivor in the mutation score (it lowers the score like{" "}<code>survived</code>) but is tallied
             separately. The default is empty, which disables the feature. You can also set it with{" "}<code>run.coverage_profile</code> in{" "}<code>gooze.yaml</code> or{" "}<code>GOOZE_RUN_COVERAGE_PROFILE</code>.</p>
+          <div id="coverage-conditions">
+            <h3>Conditions of untested branches</h3>
+            <p>In <code>v1.8.0+</code>, the mutants of a condition are also reported as{" "}<code>not_covered</code>, without running tests, when the profile shows that the code it
+              guards never ran: the body of an <code>if</code> or a <code>for</code> statement, or a{" "}<code>case</code> clause. In <code>{"if err != nil { return err }"}</code> with no test of the
+              error, the finding is the missing test, not a weak one.</p>
+            <p>Some of those mutants would be killed if they ran, because they enter the block, so the
+              score can come out lower than before.{" "}<code>--coverage-conditions=false</code> (<code>run.coverage_conditions: false</code>) runs them as before.</p>
+          </div>
         </div>
         <div id="shard">
           <h2>Sharding (CI)</h2>

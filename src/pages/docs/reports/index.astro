@@ -66,7 +66,7 @@ const sarifFields = [
               subdirectories, so they ignore it. See{" "}<a href="/docs/usage/single-function/#run-dir">the run directory</a>.</li>
             <li>A summary index file: <code>_index.yaml</code>. It
               includes a <code>not_covered_mutations</code> count, which is non-zero only when you
-              use <code>--coverage-profile</code>.</li>
+              use <code>--coverage-profile</code>. In <code>v1.8.0+</code>, it also has an{" "}<code>equivalent_mutations</code> count, kept apart from{" "}<code>total_mutations</code>, and a mutation result with the status{" "}<code>equivalent</code> has a <code>rule</code> field that names the rule; see{" "}<a href="/docs/usage/results/#equivalent">Equivalent mutants</a>.</li>
           </ul>
         </div>
         <div id="fields">

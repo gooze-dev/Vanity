@@ -76,6 +76,30 @@ func f() int {
             </div>
           </div>
         </div>
+        <div id="arid">
+          <h2>Arid code (--arid)</h2>
+          <p>Some mutants only a test of a log text, a timeout, a flag default or a metric could
+            kill. In <code>v1.8.0+</code>, <code>gooze run --arid</code> (<code>arid.enabled</code>)
+            leaves them out. It skips:</p>
+          <ul>
+            <li>logging calls, except those that exit or panic</li>
+            <li>flag definitions</li>
+            <li>metrics and tracing calls</li>
+            <li>the time values handed to timers, timeouts and deadlines</li>
+          </ul>
+          <p>A condition that only guards such code is skipped with it, as in{" "}<code>{"if err != nil { log.Print(err) }"}</code>. It is off by default.</p>
+          <CodeBlock lang="bash" code="gooze run --arid ./..." />
+          <p><code>arid.rules</code> picks the families (<code>logging</code>, <code>time</code>,{" "}<code>flags</code>, <code>metrics</code>; empty is all of them), and{" "}<code>arid.calls</code> adds calls of your own as <code>receiver.Function</code>. The
+            receiver is an import path, a package name or the name of a variable or field, and
+            either side may be <code>*</code>:</p>
+          <CodeBlock lang="yaml" code={`# gooze.yaml
+arid:
+  enabled: true
+  rules: [logging, time]
+  calls: ['example.com/app/audit.*', '*.Tracef']`} />
+          <p><code>gooze run --arid --ignored</code> lists what is left out, with the reason{" "}<code>arid</code>, without running tests. Without <code>--arid</code>,{" "}<code>--ignored</code> lists the mutants that <code>{"//gooze:ignore"}</code> directives skip.</p>
+          <p>Results cached before you turned it on stay until their file changes; pass{" "}<code>--no-cache</code> once to drop them.</p>
+        </div>
         <div id="build-constraints">
           <h2>Files left out of the build</h2>
           <p>Gooze <code>v1.4.2+</code> skips files the build leaves out: a <code>{"//go:build"}</code> line, or a file

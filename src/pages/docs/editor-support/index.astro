@@ -139,6 +139,19 @@ const faqJsonLd = faqPageJsonLd(faqs)
           <p class="text-sm text-muted-foreground">Not yet verified with opencode; support is on the way.</p>
           <p>Copy the plugin for your version to{" "}<code>.opencode/plugins/goozels.ts</code>:{" "}<a href={`${GITHUB_REPO}/blob/main/editors/opencode/v1/goozels.ts`} target="_blank" rel="noopener noreferrer" class={LINK}><code>v1</code></a>{" "}for <code>1.x</code> or{" "}<a href={`${GITHUB_REPO}/blob/main/editors/opencode/v2/goozels.ts`} target="_blank" rel="noopener noreferrer" class={LINK}><code>v2</code></a>{" "}for <code>2.x</code>. See{" "}<a href={`${GITHUB_REPO}/blob/main/editors/opencode/README.md`} target="_blank" rel="noopener noreferrer" class={LINK}><code>editors/opencode</code></a>.</p>
         </div>
+        <div id="go-packages">
+          <h2>Go packages for tool authors</h2>
+          <p>Tools that work with Gooze (editors, language servers, CI) can import its file formats
+            instead of re-implementing them. goozels does:</p>
+          <ul>
+            <li><a href="https://pkg.go.dev/gooze.dev/pkg/gooze/pkg/config" target="_blank" rel="noopener noreferrer" class={LINK}><code>gooze.dev/pkg/gooze/pkg/config</code></a>: the{" "}<code>gooze.yaml</code> schema (keys, kinds, defaults, bounds, docs) and the config file name.</li>
+            <li><a href="https://pkg.go.dev/gooze.dev/pkg/gooze/pkg/report" target="_blank" rel="noopener noreferrer" class={LINK}><code>gooze.dev/pkg/gooze/pkg/report</code></a>: report and{" "}<code>_index.yaml</code> files, test statuses, and the mutation score.</li>
+            <li><a href="https://pkg.go.dev/gooze.dev/pkg/gooze/pkg/directive" target="_blank" rel="noopener noreferrer" class={LINK}><code>gooze.dev/pkg/gooze/pkg/directive</code></a>: the{" "}<code>{"//gooze:ignore"}</code> parser, with byte offsets.</li>
+            <li><a href="https://pkg.go.dev/gooze.dev/pkg/gooze/pkg/mutagen" target="_blank" rel="noopener noreferrer" class={LINK}><code>gooze.dev/pkg/gooze/pkg/mutagen</code></a>: the mutagen registry (names, versions, docs).</li>
+          </ul>
+          <p>They depend only on the standard library, <code>gopkg.in/yaml.v3</code> and, through the
+            mocks in <code>config</code> and <code>report</code>,{" "}<code>github.com/stretchr/testify</code>.</p>
+        </div>
         <DocsFaq faqs={faqs} />
       </div>
     </section>

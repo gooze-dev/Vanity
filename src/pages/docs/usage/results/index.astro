@@ -74,6 +74,10 @@ const faqJsonLd = faqPageJsonLd(faqs)
                 create the mutants it can tell won&apos;t build: a constant divisor of an integer
                 division made zero, a duplicate constant <code>switch</code> case, or{" "}<code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> on
                 values without an order (structs, pointers, interfaces, bools, <code>nil</code>).</li>
+            <li><code>equivalent</code> (<code>v1.8.0+</code>): a built-in rule holds the mutant
+              for equivalent: it can&apos;t change what the program does, so no test can kill it.
+              Gooze records it with the name of the rule and doesn&apos;t test it. It is not scored;
+              see <a href="#equivalent">Equivalent mutants</a>.</li>
           </ul>
           <p>A missing test file does not skip anything: Gooze runs the sibling{" "}<code>&lt;name&gt;_test.go</code> if it exists, otherwise any{" "}<code>*_test.go</code> in the same package. If the package has no test file at all,
             the mutation is reported as <strong>survived</strong>.</p>
@@ -85,6 +89,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
             <li>Only <code>killed</code> counts in your favor.{" "}<code>survived</code>,{" "}<code>not_covered</code>, and{" "}<code>timeout</code> all lower the score.</li>
             <li><code>error</code> mutants (did not compile) are
               left out entirely. With no scorable mutations the score is <code>100%</code>.</li>
+            <li><code>equivalent</code> mutants (<code>v1.8.0+</code>) are not counted in{" "}<code>all mutations</code> either.</li>
             <li><code>gooze run</code>,{" "}<code>gooze report merge</code>, and{" "}<code>gooze report view</code> print it as{" "}<code>Mutation score: NN.NN%</code> followed by a breakdown, for example{" "}<code>(11 killed, 2 survived)</code>. <code>gooze run</code> scores every result
               in its scope, cached and tested, and adds how many were which:{" "}<code>(11 killed, 2 survived; 0 cached, 13 tested)</code>. A run narrowed with{" "}<a href="/docs/usage/diff-mode/#scores"><code>--diff</code></a>,{" "}<a href="/docs/usage/single-function/"><code>--run</code> or{" "}<code>--mutagens</code></a> scores only its selection and
               names it at the end, for example{" "}<code>(13 killed, 0 survived; 0 cached, 13 tested; changed lines since main)</code>.
@@ -94,6 +99,26 @@ const faqJsonLd = faqPageJsonLd(faqs)
               not the score; its <code>failed_mutations</code>{" "}lumps <code>error</code> and{" "}<code>timeout</code> together, so use the printed
               score rather than recomputing it.</li>
           </ul>
+        </div>
+        <div id="equivalent">
+          <h2>Equivalent mutants</h2>
+          <p>Earlier versions dropped the mutants a built-in rule holds for equivalent without a
+            word. In <code>v1.8.0+</code>, a run records each one with the status{" "}<code>equivalent</code> and the name of the rule:</p>
+          <ul>
+            <li><code>minimum-operand</code></li>
+            <li><code>counting-loop</code></li>
+            <li><code>ignored-result</code></li>
+            <li><code>map-size-hint</code></li>
+            <li><code>strconv-bit-size</code></li>
+            <li><code>half-rotation</code></li>
+            <li><code>enum-bound</code></li>
+          </ul>
+          <p>An equivalent mutant is left out of the score, the mutation counts, the thresholds, the
+            survivor list and the SARIF, Code Climate and annotation formats. The score line says
+            how many there are:</p>
+          <CodeBlock lang="text" code="Mutation score: 100.00% (13 killed, 0 survived; 3 equivalent, not scored)" />
+          <p><code>gooze report view --all</code> lists them,{" "}<code>_index.yaml</code> counts them as{" "}<code>equivalent_mutations</code> and the{" "}<a href="/docs/cli/report/#view-format">metrics format</a> as{" "}<code>gooze_mutants_equivalent</code>. Files whose results are cached show theirs once
+            they are tested again.</p>
         </div>
         <div id="survivors">
           <h2>What to do when you see a survivor</h2>
