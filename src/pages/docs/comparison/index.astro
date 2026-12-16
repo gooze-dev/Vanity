@@ -8,9 +8,10 @@ import { faqPageJsonLd } from "@/lib/faq"
 import { docsMetadata } from "@/lib/docs-meta"
 import { DOCS_FACTS_VERSION } from "@/lib/version"
 
-// Facts last checked against gooze DOCS_FACTS_VERSION and the competitors' own docs. Only
-// mark a competitor "yes" when its docs say so; anything else is "unknown",
-// never a guess. Update VERIFIED when re-checking.
+// Facts last checked against gooze DOCS_FACTS_VERSION (GOOZE_VERIFIED) and the other
+// tools' own docs (VERIFIED). Only mark another tool "yes" when its docs say so;
+// anything else is "unknown", never a guess. Update the date you re-checked.
+const GOOZE_VERIFIED = "December 2026"
 const VERIFIED = "October 2026"
 
 
@@ -68,7 +69,7 @@ const rows: Row[] = [
   {
     feature: "Pick the mutators for one run",
     group: "Scope",
-    gooze: ["yes", "`--mutagens` or `run.mutagens`, including the opt-in `branch`, `statement`, `loop`"],
+    gooze: ["yes", "`--mutagens` or `run.mutagens`, including the opt-in `branch`, `statement`, `loop`, `return`, `strings`, `concurrency`, `call`, `body`"],
     gremlins: ["yes", "one flag per mutator, or `mutants.<name>.enabled`"],
     goMutesting: ["unknown", ""],
     avito: ["partial", "per-line comments only"],
@@ -113,7 +114,7 @@ const rows: Row[] = [
   {
     feature: "Parallel workers",
     group: "Speed",
-    gooze: ["yes", "`-p/--parallel`"],
+    gooze: ["yes", "`-p/--parallel`, one per CPU by default"],
     gremlins: ["yes", "`--workers`"],
     goMutesting: ["partial", "via a custom `--exec` script"],
     avito: ["unknown", ""],
@@ -122,7 +123,7 @@ const rows: Row[] = [
   {
     feature: "Skip code tests never execute",
     group: "Scope",
-    gooze: ["yes", "`--coverage-profile`"],
+    gooze: ["yes", "`--coverage-profile`, or `run.diff_coverage` in a `--diff` run"],
     gremlins: ["yes", "`NOT COVERED` status"],
     goMutesting: ["unknown", ""],
     avito: ["unknown", ""],
@@ -241,11 +242,11 @@ const faqs = [
   },
   {
     q: "Does Gooze only test changed code?",
-    a: "Yes. By default Gooze detects changes through incremental execution, without git: it hashes each file and its package's test files and re-tests only what changed since the stored reports. Results for the rest are reused, so the score covers the whole codebase. No base branch, commit, or git history is needed, and uncommitted edits count. Granularity is per file. Changes in other files don't invalidate cached results, so run `--no-cache` periodically. `gooze run --diff REF` mutates only the lines changed against a git ref, and its score describes the change.",
+    a: "Yes. By default Gooze detects changes through incremental execution, without git: it hashes each file and the other files of its package, tests included, and re-tests only what changed since the stored reports. Results for the rest are reused, so the score covers the whole codebase. No base branch, commit, or git history is needed, and uncommitted edits count. Granularity is per file. Changes in other packages don't invalidate cached results, so run `--no-cache` periodically. `gooze run --diff REF` mutates only the lines changed against a git ref, and its score describes the change.",
   },
   {
     q: "Can I write custom mutators for Gooze?",
-    a: "Not as plugins. Gooze ships nine default operators (arithmetic, comparison, logical, boolean, numbers, unary, bitwise, increment, assignment) and three you turn on with `--mutagens` (branch, statement, loop). Adding an operator means one small function in the gooze source; caching, sharding, and reporting don't change. go-mutesting supports mutators outside the tool via its `Mutator` interface.",
+    a: "Not as plugins. Gooze ships nine default operators (arithmetic, comparison, logical, boolean, numbers, unary, bitwise, increment, assignment) and eight you turn on with `--mutagens` or `run.mutagens` (branch, statement, loop, return, strings, concurrency, call, body). Adding an operator means one small function in the gooze source; caching, sharding, and reporting don't change. go-mutesting supports mutators outside the tool via its `Mutator` interface.",
   },
   {
     q: "Does Gooze work with Claude Code and other AI coding agents?",
@@ -276,7 +277,7 @@ const metadata = docsMetadata("/docs/comparison")
       <h1 class="mt-0 text-4xl font-bold tracking-tight mb-4">Gooze vs other Go mutation testing tools</h1>
       <p class="gz-prose gz-prose--lead mb-4">You&apos;re choosing a Go mutation testing tool and want the facts side by side. This page compares
         Gooze, Gremlins, go-mutesting, and go-mutants feature by feature, including what Gooze does not do yet.</p>
-      <p class="mb-8">Last verified {VERIFIED} against Gooze <code>{DOCS_FACTS_VERSION}</code> and each tool&apos;s own documentation
+      <p class="mb-8">Gooze last verified {GOOZE_VERIFIED} against <code>{DOCS_FACTS_VERSION}</code>, the other tools {VERIFIED} against their own documentation
         (<a href="https://gremlins.dev">gremlins.dev</a>,{" "}<a href="https://github.com/zimmski/go-mutesting">zimmski/go-mutesting</a>,{" "}<a href="https://github.com/avito-tech/go-mutesting">avito-tech/go-mutesting</a>,{" "}<a href="https://pkg.go.dev/github.com/P4suta/go-mutants">P4suta/go-mutants</a>).
         &ldquo;Not documented&rdquo; means we found no mention of it, not that it&apos;s impossible.
         Spotted a mistake? Open an issue.</p>
@@ -326,7 +327,7 @@ const metadata = docsMetadata("/docs/comparison")
           ))}</div>
           <div data-slot="comparison-table" class="hidden min-[1400px]:block">
             <table class="gz-cmp">
-              <caption>Feature matrix · last verified {VERIFIED}</caption>
+              <caption>Feature matrix · Gooze verified {GOOZE_VERIFIED}, the other tools {VERIFIED}</caption>
               <colgroup><col class="feature" /><col /><col /><col /><col /><col /></colgroup>
               <thead>
                 <tr>
@@ -373,7 +374,7 @@ const metadata = docsMetadata("/docs/comparison")
               go-mutants <code>--changed</code>, Gooze <code>--diff</code>): compare
               against a base branch or commit and mutate only the changed lines. Needs git history
               and the right base ref, and the score describes the change, not the codebase.</li>
-            <li><strong>Incremental execution</strong> (Gooze by default): hash every file and its package&apos;s test files,
+            <li><strong>Incremental execution</strong> (Gooze by default): hash every file and the other files of its package,
               re-test only what changed since the stored reports, and reuse the rest. No git, base
               ref, or fetch depth needed, uncommitted edits count, and the score after a one-file
               change is still the score for the whole project.</li>
@@ -381,8 +382,8 @@ const metadata = docsMetadata("/docs/comparison")
           <p>The trade-off is granularity: incremental execution re-tests a whole changed file, a
             diff mode only the changed lines. Gooze combines them: a diff run writes its own
             reports and leaves the whole-codebase reports as they were, <code>gooze report merge</code>{" "}folds it in, and a later full run re-tests the files it tested only in part (see{" "}<a href="/docs/usage/diff-mode/#cache">diff mode and the cache</a>).</p>
-          <p>A file is re-tested when it, its <code>_test.go</code>,
-            or the mutators change. Changes elsewhere (a helper in another file, a dependency) don&apos;t
+          <p>A file is re-tested when it, another file of its package (tests included), the
+            mutators or the cache key version change. Changes in other packages (a dependency) don&apos;t
             invalidate it, so run with <code>--no-cache</code>{" "}on a schedule, for example nightly. Details:{" "}<a href="/docs/usage/incremental-runs/#invalidation">Incremental runs</a>.</p>
         </div>
         <div id="limitations">
