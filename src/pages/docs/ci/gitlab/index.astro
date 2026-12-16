@@ -297,9 +297,9 @@ const metadata = docsMetadata("/docs/ci/gitlab")
         <div id="simple">
           <h2>1. Simplest: run</h2>
           <p>Install Gooze and run the whole suite. No registry, no caching. For the{" "}<a href="/docs/quick-start/"><code>calc</code></a> package, the job log ends
-            with the line you saw locally, and the job passes, because no threshold is set:</p>
+            with the score you saw locally, and the job passes, because no threshold is set:</p>
           <CodeBlock lang="yaml" code={simple} />
-          <Recording name="calc-first-run" title="Recorded last line of the first gooze run on calc" />
+          <Recording name="calc-first-run" title="Recorded end of the first gooze run on calc" />
           <p>If you pinned Gooze in <code>go.mod</code> with{" "}<a href="/docs/install/#go-tool"><code>go get -tool</code></a>, drop the install line and run{" "}<code>go tool gooze</code> in place of <code>gooze</code>.</p>
         </div>
         <div id="sharded">
@@ -401,7 +401,7 @@ const metadata = docsMetadata("/docs/ci/gitlab")
           <p>End the script with a threshold: in the merge job, after{" "}<code>gooze report merge</code> and the baseline push, when you shard. Below the{" "}<a href="/docs/usage/results/#score">mutation score</a> you set, Gooze exits
             with code <code>3</code> and the job fails:</p>
           <CodeBlock lang="yaml" code={gate} />
-          <p>The <code>calc</code> run at <code>84.62%</code> passes a minimum of{" "}<code>60</code> and fails a minimum of <code>90</code>, until the two boundary
+          <p>The <code>calc</code> run at <code>71.43%</code> passes a minimum of{" "}<code>60</code> and fails a minimum of <code>90</code>, until the two boundary
             tests bring it to <code>100.00%</code>.</p>
           <p class="">A shard doesn&apos;t check thresholds, so gate only in the merge job. To show a low
             score as a warning instead of failing the pipeline, add{" "}<code>allow_failure: exit_codes: [3]</code>; every other code still fails it. More
@@ -420,7 +420,7 @@ const metadata = docsMetadata("/docs/ci/gitlab")
             request on a low score:</p>
           <CodeBlock lang="yaml" code={allowLowScore} />
           <h3>Warning: a low score</h3>
-          <p>With <code>allow_failure: exit_codes: [3]</code>, the <code>calc</code> merge job at{" "}<code>84.62%</code> against a <code>90</code> threshold ends its log like this:</p>
+          <p>With <code>allow_failure: exit_codes: [3]</code>, the <code>calc</code> merge job at{" "}<code>71.43%</code> against a <code>90</code> threshold ends its log like this:</p>
           <Recording name="calc-threshold-merge" title="Recorded gooze report merge below threshold.total, exit code 3" />
           <p>Code <code>3</code> is in <code>exit_codes</code>, so GitLab marks the job as passed
             with warnings (an orange <strong>!</strong> instead of a red cross) and runs the

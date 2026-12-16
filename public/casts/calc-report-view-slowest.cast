@@ -1,0 +1,2 @@
+{"version": 2, "width": 80, "height": 24, "timestamp": 1797416368, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "calc-report-view-slowest (gooze v1.9.0, goozels v0.4.2, go1.27.5)"}
+[0.011629, "o", "Slowest mutants (2):\r\ncalc.go:11 (boolean): <0.01s\r\ncalc.go:13 (comparison): <0.01s\r\n\r\nMutation score: 71.43% (5 killed, 2 survived)\r\n"]

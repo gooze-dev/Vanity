@@ -1,2 +1,2 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1793964789, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "calc-func-full-run (gooze v1.5.1, goozels v0.4.1, go1.27.3)"}
-[4.43411, "o", "Mutation score: 100.00% (23 killed, 0 survived; 0 cached, 23 tested)\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1797416121, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "calc-func-full-run (gooze v1.9.0, goozels v0.4.2, go1.27.5)"}
+[0.245906, "o", "Mutation score: 100.00% (17 killed, 0 survived; 0 cached, 17 tested)\r\nSince the stored results: 0 survivors killed, 0 still alive, 0 newly surviving.\r\nTime: 0.23s, testing mutants 0.21s: 0.015s of tests per mutant; slowest package . (0.26s of tests), slowest mutant calc.go:22 (0.023s)\r\n"]

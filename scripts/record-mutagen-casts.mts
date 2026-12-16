@@ -78,14 +78,14 @@ func TestTotal(t *testing.T) {
 )
 
 rec("perm-source", "cat perm.go")
-rec("perm-run", "gooze run ./... | tail -n 1")
+rec("perm-run", 'gooze run ./... | awk "/^Mutation score/,0"')
 rec("perm-view", "gooze report view | cat")
 
 // --- The mutagens you select, on calc ---------------------------------------
 rmSync("/tmp/calc", { recursive: true, force: true })
 cpSync(calc, "/tmp/calc", { recursive: true })
 process.chdir("/tmp/calc")
-rec("calc-opt-in-mutagens", "gooze run --mutagens branch,statement,loop ./... | tail -n 2")
+rec("calc-opt-in-mutagens", 'gooze run --mutagens branch,statement,loop ./... | awk "/^Mutation score/,0"')
 rec("run-unknown-mutagen", 'gooze run --mutagens conditional ./... 2>&1 | tail -n 1; echo "exit code ${PIPESTATUS[0]}"')
 
 console.log(`recorded the mutagen casts with ${title}`)

@@ -67,13 +67,13 @@ calcRepo()
 boundaryBranch()
 
 rec("calc-diff-estimate", "gooze run --estimate --diff main ./... | cat")
-rec("calc-diff-run", "gooze run --diff main ./... | tail -n 2")
+rec("calc-diff-run", 'gooze run --diff main ./... | awk "/^Mutation score/,0"')
 rec("calc-diff-run-view", "gooze report view -o .gooze-reports/run | cat")
 rec("calc-diff-main-view", "gooze report view | tail -n 1")
 rec("calc-diff-merge", "gooze report merge | cat")
 rec("calc-diff-merged-view", "gooze report view | tail -n 1")
 quiet("git", "switch", "-q", "main")
-rec("calc-diff-no-changes", "gooze run --diff main ./... | tail -n 2")
+rec("calc-diff-no-changes", 'gooze run --diff main ./... | awk "/^Mutation score/,0"')
 
 rec("diff-unknown-ref", "gooze run --diff no-such-branch ./... 2>&1 | cat")
 // Only gooze's own directory on PATH, so git is not found.
@@ -112,25 +112,25 @@ func TestPercent(t *testing.T) {
 )
 if (run("gofmt", "-l", ".") !== "") fail("gofmt -l . lists files")
 
-rec("calc-func-first-run", "gooze run ./... | tail -n 1")
+rec("calc-func-first-run", 'gooze run ./... | awk "/^Mutation score/,0"')
 rec("calc-func-report-view", "gooze report view | cat")
-rec("calc-func-cached-run", "gooze run --run '^InRange$' ./... | tail -n 2")
+rec("calc-func-cached-run", `gooze run --run '^InRange$' ./... | awk "/^Mutation score/,0"`)
 
 addCase("{42, 0, 10, false},", "lower bound is inside")
 rec("calc-func-estimate", "gooze run --estimate --run '^InRange$' ./... | cat")
-rec("calc-func-run", "gooze run --run '^InRange$' ./... | tail -n 2")
+rec("calc-func-run", `gooze run --run '^InRange$' ./... | awk "/^Mutation score/,0"`)
 rec("calc-func-run-view", "gooze report view -o .gooze-reports/run | cat")
 rec("calc-func-main-view", "gooze report view | tail -n 1")
 // The end of one report file in run/: the new line and scope fields.
 rec("calc-func-run-report", `tail -n 4 "$(grep -l '^line: 10$' .gooze-reports/run/*.yaml | head -n 1)"`)
 
 addCase("lower bound is inside", "upper bound is inside")
-rec("calc-func-rerun", "gooze run --run '^InRange$' ./... | tail -n 2")
+rec("calc-func-rerun", `gooze run --run '^InRange$' ./... | awk "/^Mutation score/,0"`)
 rec("calc-func-merge", "gooze report merge | cat")
 rec("calc-func-merged-view", "gooze report view | cat")
 // goozels after the merge: the summary says calc.go is partly tested.
 rec("calc-func-goozels-check", "goozels check calc.go | cat")
-rec("calc-func-full-run", "gooze run ./... | tail -n 1")
+rec("calc-func-full-run", 'gooze run ./... | awk "/^Mutation score/,0"')
 rec("calc-func-mutagens-estimate", "gooze run --estimate --mutagens arithmetic,numbers ./... | cat")
 
 rec("run-invalid-pattern", "gooze run --run '(' ./... 2>&1 | cat")

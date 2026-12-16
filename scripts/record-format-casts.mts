@@ -20,7 +20,7 @@ const rec = recorder(title, { bash: true })
 onExit(() => rmSync(work, { recursive: true, force: true }))
 mkdirSync(casts, { recursive: true })
 
-// --- calc at 84.62%, in a git repository ----------------------------------
+// --- calc at 71.43%, in a git repository ----------------------------------
 // The two boundary tests aren't there yet, so both bound checks survive.
 freshCalc(work)
 process.chdir(work)

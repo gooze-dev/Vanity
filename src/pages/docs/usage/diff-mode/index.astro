@@ -75,12 +75,12 @@ const faqJsonLd = faqPageJsonLd(faqs)
           <Recording name="calc-diff-estimate" title="Recorded gooze run --estimate --diff main on the calc branch" />
           <p>The first line says how many files changed since <code>main</code> and names the
             merge base commit. The table lists only the files in scope, and its counts cover
-            the changed lines only. Unchanged files aren&apos;t listed. Here all 13 mutations of{" "}<code>calc.go</code> are in scope, because the branch changed its test file (see{" "}<a href="#tests">below</a>). Then run it:</p>
+            the changed lines only. Unchanged files aren&apos;t listed. Here all 7 mutations of{" "}<code>calc.go</code> are in scope, because the branch changed its test file (see{" "}<a href="#tests">below</a>). Then run it:</p>
           <CodeBlock lang="bash" code="gooze run --diff main ./..." />
-          <Recording name="calc-diff-run" title="Recorded last lines of gooze run --diff main on the calc branch" />
+          <Recording name="calc-diff-run" title="Recorded end of gooze run --diff main on the calc branch" />
           <p>The run ends with one score line. It covers the changed lines only and says so at
-            the end (<code>changed lines since main</code>). The next line says where the
-            reports of this run are: a diff run doesn&apos;t change the main reports (see{" "}<a href="#scores">The score of the change</a>).</p>
+            the end (<code>changed lines since main</code>). The next lines say where the
+            reports of this run are and where the time went: a diff run doesn&apos;t change the main reports (see{" "}<a href="#scores">The score of the change</a>).</p>
           <p><code>REF</code> is anything <code>git rev-parse</code> accepts: a branch (<code>origin/main</code>), a tag (<code>v1.2.0</code>), a commit SHA or{" "}<code>HEAD~3</code>. Path arguments and <code>-x/--exclude</code> (or{" "}<code>paths.exclude</code>) still apply, and diff mode narrows the result further:</p>
           <CodeBlock lang="bash" code="gooze run --diff origin/main -x '^mocks/' ./internal/..." />
           <p>To use diff mode on every run, set <code>run.diff</code> in <code>gooze.yaml</code>{" "}or <code>GOOZE_RUN_DIFF</code> in the environment. The flag overrides both, and{" "}<code>--diff=&quot;&quot;</code> turns a configured value off for one run:</p>
@@ -153,7 +153,7 @@ run:
             request&apos;s own code. When the branch changes no Go lines, there is nothing to
             mutate: the score is <code>100.00%</code>, the run exits with <code>0</code>, and the
             gate passes.</p>
-          <Recording name="calc-diff-no-changes" title="Recorded last lines of gooze run --diff main with no changes" />
+          <Recording name="calc-diff-no-changes" title="Recorded end of gooze run --diff main with no changes" />
           <p>The main reports still hold the last full run, the one on <code>main</code> with the
             two survivors:</p>
           <CodeBlock lang="bash" code="gooze report view" />

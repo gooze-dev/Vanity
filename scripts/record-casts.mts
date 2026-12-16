@@ -39,13 +39,17 @@ rec("calc-version", "gooze version | cat")
 rec("calc-estimate", "gooze run --estimate ./... | cat")
 await tui("calc-first-run-tui", "gooze run ./...", "wait:Test Results", "sleep:3", "q")
 rmSync(".gooze-reports", { recursive: true, force: true })
-rec("calc-first-run", "gooze run ./... | tail -n 1")
+// A run ends with its score and the lines after it (what the stored results
+// changed, where the time went); awk prints from the score line on.
+rec("calc-first-run", 'gooze run ./... | awk "/^Mutation score/,0"')
 rec("calc-report-view", "gooze report view | cat")
 rec("calc-report-view-summary", "gooze report view --summary | cat")
 rec("calc-survivors", "gooze report view | tail -n 4")
+rec("calc-report-view-stats", 'gooze report view --stats | awk "/^Statistics per package/,0"')
+rec("calc-report-view-slowest", 'gooze report view --slowest 2 | awk "/^Slowest mutants/,0"')
 rec("calc-goozels-check", "goozels check calc.go | cat")
-// Browse the mutations and open the first survivor's diff (5th in the list).
-await tui("calc-report-view-all-tui", "gooze report view --all", "sleep:2", "j", "j", "j", "j", "sleep:1", " ", "sleep:4", "q")
+// Browse the mutations and open the first survivor's diff (2nd in the list).
+await tui("calc-report-view-all-tui", "gooze report view --all", "sleep:2", "j", "sleep:1", " ", "sleep:4", "q")
 // What Claude Code's PostToolUse hook gets after an edit of calc.go.
 const payload = JSON.stringify({
   session_id: "docs",
@@ -61,10 +65,10 @@ onExit(() => rmSync(hookCache, { recursive: true, force: true }))
 rec("calc-hook-claude", `echo '${payload}' | XDG_CACHE_HOME=${hookCache} goozels hook claude | cat`)
 
 copyFileSync(final, "calc_test.go")
-rec("calc-fixed-run", "gooze run ./... | tail -n 1")
+rec("calc-fixed-run", 'gooze run ./... | awk "/^Mutation score/,0"')
 rec("calc-fixed-report-view", "gooze report view | cat")
 rec("calc-fixed-score", "gooze report view | tail -n 1")
-rec("calc-cached-run", "gooze run ./... | tail -n 1")
+rec("calc-cached-run", 'gooze run ./... | awk "/^Mutation score/,0"')
 rec("calc-cached-estimate", "gooze run --estimate ./... | cat")
 
 // Errors and first-time setup, in an empty directory.

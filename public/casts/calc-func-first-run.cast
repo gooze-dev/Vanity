@@ -1,2 +1,2 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1793964776, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "calc-func-first-run (gooze v1.5.1, goozels v0.4.1, go1.27.3)"}
-[6.214838, "o", "Mutation score: 91.30% (21 killed, 2 survived; 0 cached, 23 tested)\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1797416119, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "calc-func-first-run (gooze v1.9.0, goozels v0.4.2, go1.27.5)"}
+[0.252972, "o", "Mutation score: 88.24% (15 killed, 2 survived; 0 cached, 17 tested)\r\nTime: 0.24s, testing mutants 0.21s: 0.014s of tests per mutant; slowest package . (0.24s of tests), slowest mutant calc.go:22 (0.022s)\r\n"]

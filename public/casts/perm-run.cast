@@ -1,2 +1,2 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1793964756, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "perm-run (gooze v1.5.1 (go1.27.3))"}
-[2.198713, "o", "Mutation score: 83.33% (5 killed, 1 survived; 0 cached, 6 tested)\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1797416116, "idle_time_limit": 1.0, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}, "title": "perm-run (gooze v1.9.0 (go1.27.5))"}
+[0.220901, "o", "Mutation score: 83.33% (5 killed, 1 survived; 0 cached, 6 tested)\r\nTime: 0.21s, testing mutants 0.18s: <0.01s of tests per mutant; slowest package . (0.018s of tests), slowest mutant perm.go:6 (<0.01s)\r\n"]

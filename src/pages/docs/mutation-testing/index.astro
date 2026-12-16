@@ -84,7 +84,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
           <CodeBlock lang="go" code={`		{5, 0, 10, true},
 		{-3, 0, 10, false},
 		{42, 0, 10, false},`} />
-          <p>Gooze makes 13 mutations of this file. One of them changes <code>if n &lt; lo {"{"}</code>{" "}to <code>if n &lt;= lo {"{"}</code>. The tests never call <code>InRange</code> with{" "}<code>n</code> equal to <code>lo</code>, so they still pass and the mutant survives.
+          <p>Gooze makes 7 mutations of this file. One of them changes <code>if n &lt; lo {"{"}</code>{" "}to <code>if n &lt;= lo {"{"}</code>. The tests never call <code>InRange</code> with{" "}<code>n</code> equal to <code>lo</code>, so they still pass and the mutant survives.
             The same happens on the upper bound:</p>
           <Recording name="calc-survivors" title="Recorded last lines of gooze report view after the first run" />
           <p>The fix is two test cases exactly on the bounds:</p>
@@ -99,8 +99,8 @@ const faqJsonLd = faqPageJsonLd(faqs)
       <div id="how-gooze-runs">
         <h2>How Gooze tests each mutant</h2>
         <p>A mutant changes one line in one file, and Gooze tests it with the tests of that
-          file&apos;s package only. It runs <code>go test</code> for that one package, never for
-          the whole module, with the mutated file swapped in through{" "}<code>go test -overlay</code>, so your files are never changed. In the example above, each of the 13 mutants of{" "}<code>calc.go</code> runs only the tests of <code>example.com/calc</code>, and{" "}<code>--parallel</code> workers test several mutants at once.</p>
+          file&apos;s package only, never with those of the whole module. Gooze builds that
+          package&apos;s test binary once with all its mutants in it, through{" "}<code>go test -overlay</code>, so your files are never changed, and runs it once for each mutant with that mutant switched on (<a href="/docs/cli/run/#compile-once">compile once</a>). In the example above, each of the 7 mutants of{" "}<code>calc.go</code> runs only the tests of <code>example.com/calc</code>, and{" "}<code>--parallel</code> workers test several mutants at once.</p>
         <p>Before the first mutant of a package, Gooze runs that package&apos;s tests once without
           any mutation. A test that already fails would kill every mutant, so a broken suite
           would score 100%. Gooze skips the mutants of such a package instead, still scores the

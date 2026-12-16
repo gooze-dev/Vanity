@@ -309,11 +309,11 @@ const runFlags: RunFlag[] = [
             <li>Writes results into the reports directory.</li>
           </ol>
           <p>It ends with the mutation score of every result in scope, cached and tested, with a
-            breakdown. The first run of the <code>calc</code> example tests all 13 mutations:</p>
-          <Recording name="calc-first-run" title="Recorded last line of the first gooze run on calc" />
+            breakdown, and in <code>v1.9.0+</code> where the time went (see <a href="#after-score">After the score</a>). The first run of the <code>calc</code> example tests all 7 mutations:</p>
+          <Recording name="calc-first-run" title="Recorded end of the first gooze run on calc" />
           <p>Run it again without changes (here after the boundary tests were added) and every
             result comes from the cache:</p>
-          <Recording name="calc-cached-run" title="Recorded last line of a gooze run with nothing changed" />
+          <Recording name="calc-cached-run" title="Recorded end of a gooze run with nothing changed" />
           <p class="">With <code>--no-cache</code> it scores only what it tested; a sharded run scores its
             shard (<code>gooze report merge</code> gives the full score). A{" "}<a href="#narrowed">narrowed run</a> scores only its selection.</p>
         </div>
@@ -361,7 +361,7 @@ const runFlags: RunFlag[] = [
             <li>With <code>--shard</code> it exits <code>2</code>:{" "}<code>--run can&apos;t be combined with --shard: a function-level run is small, so run it in one job</code>.
               A pattern that doesn&apos;t compile exits <code>2</code> with{" "}<code>invalid --run pattern ...</code>.</li>
           </ul>
-          <Recording name="calc-func-run" title="Recorded last lines of gooze run --run '^InRange$'" />
+          <Recording name="calc-func-run" title="Recorded end of gooze run --run '^InRange$'" />
           <p>Guide: <a href="/docs/usage/single-function/">One function at a time</a>.</p>
         </div>
         <div id="mutagens">
@@ -395,7 +395,7 @@ gooze run --mutagens comparison --mutagens boolean ./...`} />
             <li><code>gooze report view -o .gooze-reports/run</code> shows its results;{" "}<a href="/docs/cli/report/#merge"><code>gooze report merge</code></a> folds
               them into the main reports.</li>
           </ul>
-          <Recording name="calc-diff-run" title="Recorded last lines of gooze run --diff main on the calc branch" />
+          <Recording name="calc-diff-run" title="Recorded end of gooze run --diff main on the calc branch" />
           <p>Details: <a href="/docs/usage/single-function/#run-dir">the run directory</a>.</p>
         </div>
         <div id="parallel">
@@ -600,14 +600,11 @@ Fix the flaky tests, or set run.flaky to skip to test the mutants without them, 
           <p>In <code>v1.9.0+</code>, a run that tested mutants ends with a line on where the time
             went: the whole run, the testing of mutants, the average test time per mutant, the
             time lost in timeouts, and the slowest package and mutant:</p>
-          <CodeBlock lang="text" code={`Mutation score: 100.00% (7 killed, 0 survived; 0 cached, 7 tested)
-Time: 4.2s, testing mutants 4.1s: <0.01s of tests per mutant; slowest package . (0.016s of tests), slowest mutant calc.go:14 (<0.01s)`} />
+          <Recording name="calc-first-run" title="Recorded end of the first gooze run on calc" />
           <p>Each report records its mutant&apos;s test time, and{" "}<a href="/docs/cli/report/#view-slowest"><code>gooze report view --slowest N</code></a>{" "}lists the slowest ones.</p>
           <p>After you add a test and run again, a full run with the cache on compares the mutants
             it tested with their stored results:</p>
-          <CodeBlock lang="text" code={`Mutation score: 100.00% (7 killed, 0 survived; 0 cached, 7 tested)
-Since the stored results: 2 survivors killed, 0 still alive, 0 newly surviving.
-Killed: calc.go:10 (comparison), calc.go:13 (comparison).`} />
+          <Recording name="calc-fixed-run" title="Recorded end of gooze run after adding the boundary tests" />
           <ul>
             <li>A survivor is any mutant that counts against the score: survived, not covered,
               skipped, or timed out unless <code>threshold.timeouts: killed</code>.</li>

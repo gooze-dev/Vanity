@@ -55,9 +55,9 @@ marketing (the rules above still win).
   they want, what they run or change, what they see. Show the result (output, report line,
   score change) right after the step that causes it.
 - **One running example.** Use the `calc` story in `.claude/docs-example/calc.md`: `InRange`,
-  whose bound checks `if n < lo {` and `if n > hi {` survive as `<=` / `>=` (84.62%), the two
+  whose bound checks `if n < lo {` and `if n > hi {` survive as `<=` / `>=` (71.43%), the two
   boundary tests that kill them (100%), then a fully cached re-run. Every output there is real
-  gooze v1.2.0 output; quote it exactly (same file names, line numbers, numbers) instead of
+  gooze output at DOCS_FACTS_VERSION; quote it exactly (same file names, line numbers, numbers) instead of
   writing new code or output, so the docs read like one continuous story. Use another example
   only when `calc` can't show the feature, keep it as small, and run it for real.
 - **Connect the steps.** End a section with why the next one matters, in one sentence, when it
