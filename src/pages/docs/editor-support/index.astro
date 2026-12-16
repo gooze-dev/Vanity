@@ -149,8 +149,8 @@ const faqJsonLd = faqPageJsonLd(faqs)
             <li><a href="https://pkg.go.dev/gooze.dev/pkg/gooze/pkg/directive" target="_blank" rel="noopener noreferrer" class={LINK}><code>gooze.dev/pkg/gooze/pkg/directive</code></a>: the{" "}<code>{"//gooze:ignore"}</code> parser, with byte offsets.</li>
             <li><a href="https://pkg.go.dev/gooze.dev/pkg/gooze/pkg/mutagen" target="_blank" rel="noopener noreferrer" class={LINK}><code>gooze.dev/pkg/gooze/pkg/mutagen</code></a>: the mutagen registry (names, versions, docs).</li>
           </ul>
-          <p>They depend only on the standard library, <code>gopkg.in/yaml.v3</code> and, through the
-            mocks in <code>config</code> and <code>report</code>,{" "}<code>github.com/stretchr/testify</code>.</p>
+          <p>They depend only on the standard library and <code>gopkg.in/yaml.v3</code>. In{" "}<code>v1.9.0+</code>, their mocks are in packages of their own,{" "}<code>pkg/mocks</code>, <code>pkg/config/mocks</code> and <code>pkg/report/mocks</code>{" "}(<code>mocks.NewMockRegistry</code>, <code>mocks.NewMockReader</code>), so importing{" "}<code>config</code> or <code>report</code> no longer builds{" "}<code>github.com/stretchr/testify</code> into your module. Before, the mocks were in{" "}<code>config</code> and <code>report</code> themselves, so code that uses them needs the
+            new import path after the upgrade.</p>
         </div>
         <DocsFaq faqs={faqs} />
       </div>

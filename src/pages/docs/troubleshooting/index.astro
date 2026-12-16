@@ -19,7 +19,10 @@ const metadata = docsMetadata("/docs/troubleshooting")
             A mutant that does not compile is reported as <code>error</code>, not killed.
             Sometimes a kill is good (your tests catch the bug).
             Sometimes it is not (timeouts, flaky tests, setup problems).</p>
-          <p>Timeouts are not kills: a mutation whose tests exceed{" "}<code>--mutation-timeout</code> (default <code>120</code> seconds) is reported with status{" "}<code>timeout</code>. If kills still look suspicious, run verbose and check the logs:</p>
+          <p>Timeouts are not kills: a mutation whose tests exceed their timeout is reported with
+            status <code>timeout</code>. In <code>v1.9.0+</code> the timeout is derived from the
+            package&apos;s test time, at least 30 seconds and at most{" "}<code>--mutation-timeout</code> (default <code>120</code> seconds). If a package&apos;s
+            mutants time out where they didn&apos;t before, raise{" "}<a href="/docs/cli/run/#timeout"><code>run.timeout_factor</code></a>, or set it to{" "}<code>0</code> for the fixed timeout. If kills still look suspicious, run verbose and check the logs:</p>
           <div>
             <CodeBlock lang="bash" code="gooze run --verbose ./..." />
           </div>

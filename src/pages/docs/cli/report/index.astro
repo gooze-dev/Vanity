@@ -172,6 +172,58 @@ const metadata = docsMetadata("/docs/cli/report")
               after its annotations. With <code>--all</code>, or with <code>--format sarif</code>,{" "}<code>codeclimate</code> or <code>gitlab</code>, which print no summary, it exits
               with code <code>2</code>. It is off by default, because tools parse the one-line-per-mutant list.</p>
           </div>
+          <div id="view-pseudo-tested">
+            <h3>Pseudo-tested functions</h3>
+            <p>In <code>v1.9.0+</code>, the text summary lists the functions whose every{" "}<a href="/docs/mutations/#body"><code>body</code></a> mutant survived, ahead of the
+              survivors. Tests run these functions, yet none notices them gutted:</p>
+            <CodeBlock lang="text" code={`Pseudo-tested functions (1): every body mutant survived
+d.go:33 Sub (2 mutants)`} />
+            <ul>
+              <li>Only reports with <code>body</code> mutants have it, from a run with{" "}<code>--mutagens body</code> or <code>body</code> in <code>run.mutagens</code>.</li>
+              <li>A function with a killed <code>body</code> mutant isn&apos;t pseudo-tested, nor
+                is one whose mutants are <code>not_covered</code>, since no test ran it.</li>
+              <li>Gooze names a function from its source file, when the file still has the
+                report&apos;s hash; otherwise it lists the function by its place.</li>
+              <li><code>--summary</code> leaves the list out.</li>
+            </ul>
+          </div>
+          <div id="view-stats">
+            <h3>Statistics per package (--stats)</h3>
+            <p>In <code>v1.9.0+</code>, <code>--stats</code> adds a table per package and the
+              weakest functions to the text summary:</p>
+            <CodeBlock lang="bash" code="gooze report view --stats" />
+            <CodeBlock lang="text" code={`Statistics per package:
+ PACKAGE │ FILES │ FUNCTIONS │ MUTATIONS │  SCORE │ MEDIAN FUNCTION │ MIN FUNCTION
+─────────┼───────┼───────────┼───────────┼────────┼─────────────────┼──────────────
+ .       │     1 │         3 │        12 │ 66.67% │         100.00% │        0.00%
+
+Weakest functions (1):
+d.go Sub: 0.00% (4 of 4 against the score)`} />
+            <ul>
+              <li>Reports don&apos;t record a mutation&apos;s function, so Gooze finds it in the
+                source by the report&apos;s line. It reads a file only when it still has the
+                report&apos;s hash; a mutation of a changed or missing file, or outside any
+                function, counts in its package only.</li>
+              <li>Methods are named <code>Type.Name</code>, and each <code>init</code> with its
+                line (<code>init:12</code>). Function literals count toward the function that
+                declares them.</li>
+              <li>A function with no scored mutation is left out of the median and the minimum.</li>
+              <li>The weakest list shows the 10 functions with the lowest score below 100%.</li>
+              <li><code>threshold.timeouts: killed</code> counts timeouts as killed here too.</li>
+            </ul>
+            <p>It shows with <code>--summary</code> too. With <code>--all</code>, or with a{" "}<code>--format</code> that writes no text summary, it exits with code <code>2</code>.{" "}<code>gooze report merge</code> takes it too.</p>
+          </div>
+          <div id="view-slowest">
+            <h3>Slowest mutants (--slowest)</h3>
+            <p>In <code>v1.9.0+</code>, each mutation result records how long its tests took, and{" "}<code>--slowest N</code> lists the <code>N</code> mutants whose tests took the longest,
+              after the survivors:</p>
+            <CodeBlock lang="bash" code="gooze report view --slowest 2" />
+            <CodeBlock lang="text" code={`Slowest mutants (2):
+calc.go:12 (arithmetic): 2.5s
+calc.go:3 (comparison): 0.04s`} />
+            <p>Reports written before <code>v1.9.0</code> have no times, and a mutant that ran no
+              test has none. <code>gooze report merge</code> takes it too.</p>
+          </div>
           <h3>Every mutation (--all)</h3>
           <p><code>--all</code> lists every mutation with its status and diff instead of the
             summary. It takes the same paths:</p>
@@ -192,7 +244,8 @@ const metadata = docsMetadata("/docs/cli/report")
             <li><code>q</code>: quit</li>
           </ul>
           <p>When not interactive (for example in CI or piped), <code>--all</code> prints every
-            mutation linearly, with diffs for the ones not killed:</p>
+            mutation linearly, with diffs for the ones not killed. In <code>v1.8.0+</code>, a
+            killed mutation names the test that killed it, as in <code>killed by TestInRange</code>.</p>
           <CodeBlock lang="bash" code="gooze report view --all | cat" />
           <h3>Thresholds</h3>
           <p><code>--threshold-total</code>, <code>--threshold-average</code> and{" "}<code>--threshold-file</code> (or <code>threshold.*</code> in{" "}<code>gooze.yaml</code>) make <code>view</code> exit with code <code>3</code> when

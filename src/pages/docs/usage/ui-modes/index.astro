@@ -17,6 +17,9 @@ const metadata = docsMetadata("/docs/usage/ui-modes")
           <h2>TTY (interactive)</h2>
           <p>When running in a terminal, Gooze uses an interactive TUI. This is the first run of the{" "}<code>calc</code> package from the Quick start:</p>
           <Recording name="calc-first-run-tui" title="Recorded gooze run TUI on the calc package" tui />
+          <p>In <code>v1.8.0+</code>, while the tests of a package run without any mutation, the
+            worker panel shows them with their elapsed time and timeout. If they time out, it names
+            the package and says its mutants were skipped.</p>
           <p>After a run, open every mutation with its diff to see exactly what a survivor changed.
             Here <code>gooze report view --all</code> moves to the first survivor and opens its diff:</p>
           <Recording name="calc-report-view-all-tui" title="Recorded gooze report view --all session opening a survivor's diff" tui />

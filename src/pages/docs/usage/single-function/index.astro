@@ -52,7 +52,7 @@ const faqs = [
   },
   {
     q: "Which names does `--mutagens` accept?",
-    a: "Every mutagen Gooze has, in any case: the nine that run by default (`arithmetic`, `boolean`, `numbers`, `comparison`, `logical`, `unary`, `bitwise`, `increment`, `assignment`) and the three that run only when named (`branch`, `statement`, `loop`). Separate them with commas or repeat the flag. Any other name exits with code `2`.",
+    a: "Every mutagen Gooze has, in any case: the nine that run by default (`arithmetic`, `boolean`, `numbers`, `comparison`, `logical`, `unary`, `bitwise`, `increment`, `assignment`) and the ones that run only when named (`branch`, `statement`, `loop`, and in `v1.9.0+` `return`, `strings`, `concurrency`, `call`, `body`). Separate them with commas or repeat the flag. Any other name exits with code `2`.",
   },
   {
     q: "Can I combine `--run` with `--shard`?",
@@ -190,8 +190,8 @@ const faqJsonLd = faqPageJsonLd(faqs)
         <div id="mutagens">
           <h2>Only some mutagens (--mutagens)</h2>
           <p><code>--mutagens</code> generates only the{" "}<a href="/docs/mutations/">mutagens</a> you list. The names are the nine that
-            run by default (<code>arithmetic</code>, <code>boolean</code>, <code>numbers</code>,{" "}<code>comparison</code>, <code>logical</code>, <code>unary</code>,{" "}<code>bitwise</code>, <code>increment</code>, <code>assignment</code>) and the three
-            that run only when you name them (<code>branch</code>, <code>statement</code>,{" "}<code>loop</code>, see <a href="/docs/mutations/#opt-in">Mutagens you select</a>),
+            run by default (<code>arithmetic</code>, <code>boolean</code>, <code>numbers</code>,{" "}<code>comparison</code>, <code>logical</code>, <code>unary</code>,{" "}<code>bitwise</code>, <code>increment</code>, <code>assignment</code>) and the ones
+            that run only when you name them (<code>branch</code>, <code>statement</code>,{" "}<code>loop</code>, and in <code>v1.9.0+</code> <code>return</code>, <code>strings</code>,{" "}<code>concurrency</code>, <code>call</code>, <code>body</code>; see <a href="/docs/mutations/#opt-in">Mutagens you select</a>),
             in any case, comma-separated or with the flag repeated. Only the arithmetic and numbers mutants of{" "}<code>calc</code>, all of them in <code>Percent</code>:</p>
           <CodeBlock lang="bash" code="gooze run --estimate --mutagens arithmetic,numbers ./..." />
           <Recording name="calc-func-mutagens-estimate" title="Recorded gooze run --estimate --mutagens arithmetic,numbers" />
@@ -199,9 +199,11 @@ const faqJsonLd = faqPageJsonLd(faqs)
             with code <code>2</code> and lists the valid ones:</p>
           <Recording name="run-unknown-mutagen" title="Recorded gooze run --mutagens with an unknown name" />
           <p>Unlike <code>--run</code>, <code>--mutagens</code> also has a config key,{" "}<code>run.mutagens</code> (a list, empty by default, which means the nine defaults), and the
-            environment variable <code>GOOZE_RUN_MUTAGENS</code>. A value there narrows every
-            run, so every run writes to <code>run/</code> and none updates the main reports.
-            Prefer the flag for one-off runs.</p>
+            environment variable <code>GOOZE_RUN_MUTAGENS</code>. In <code>v1.9.0+</code> a
+            value there sets the mutagens of a full run: it writes the main reports and reuses
+            them, and only the flag narrows a run. Before <code>v1.9.0</code>, a value there
+            narrowed every run, so every run wrote to <code>run/</code> and none updated the main
+            reports. Use the flag for one-off runs.</p>
         </div>
         <div id="run-dir">
           <h2>The run directory</h2>
