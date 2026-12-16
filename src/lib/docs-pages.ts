@@ -249,7 +249,7 @@ export const docsPages: DocsPage[] = [
     parent: "/docs/cli",
     description:
       "Run Go mutation testing with gooze run: flags for parallelism, sharding, timeouts, the --estimate cache preview, --diff, --run, --mutagens and the --coverage-profile gate.",
-    keywords: ["gooze run","execute tests","parallelism","timeout control","coverage-profile","unkilled mutants","estimate"],
+    keywords: ["gooze run","execute tests","parallelism","timeout control","coverage-profile","unkilled mutants","estimate","compile once","mutant schemata","timeout_factor","flaky tests","test selection"],
   },
   {
     href: "/docs/cli/report",
@@ -260,7 +260,7 @@ export const docsPages: DocsPage[] = [
     parent: "/docs/cli",
     description:
       "Work with Gooze mutation reports: view per-file scores and survivors, write them as GitHub annotations, SARIF or a GitLab Code Quality report, browse every mutant in the TUI, merge sharded runs, and push or pull OCI artifacts.",
-    keywords: ["report view","survivors","survivors by line","build errors","per-file score","github annotations","sarif","gitlab code quality","codeclimate","tui","oci artifacts","merge shards","report push","test results","golang mutation score"],
+    keywords: ["report view","survivors","survivors by line","build errors","per-file score","github annotations","sarif","gitlab code quality","codeclimate","tui","oci artifacts","merge shards","report push","test results","golang mutation score","pseudo-tested functions","--stats","--slowest"],
   },
   {
     href: "/docs/cli/config",
@@ -312,8 +312,8 @@ export const docsPages: DocsPage[] = [
       "Supported Go Mutation Operators · Gooze docs",
     section: "Reference",
     description:
-      "The full list of AST mutation operators Gooze applies, with examples of arithmetic, comparison, logical, boolean, numbers, unary, bitwise, increment and assignment mutations in Go code, and the opt-in branch, statement and loop mutagens.",
-    keywords: ["mutation operators","ast mutagens","logical mutations","arithmetic swaps","boolean flip","bitwise mutations","increment decrement","compound assignment","statement deletion","mutation examples"],
+      "The full list of AST mutation operators Gooze applies, with examples of arithmetic, comparison, logical, boolean, numbers, unary, bitwise, increment and assignment mutations in Go code, and the opt-in branch, statement, loop, return, strings, concurrency, call and body mutagens.",
+    keywords: ["mutation operators","ast mutagens","logical mutations","arithmetic swaps","boolean flip","bitwise mutations","increment decrement","compound assignment","statement deletion","mutation examples","return mutagen","strings mutagen","concurrency mutagen","call mutagen","body mutagen","extreme mutation","subsumption"],
   },
   {
     href: "/docs/comparison",
@@ -396,6 +396,12 @@ export const docsFlags: DocsFlag[] = [
     description: "Mutate only lines changed against a git ref (merge base with HEAD, compared with the working tree).",
   },
   {
+    flag: "--diff-tests",
+    command: "gooze run",
+    href: "/docs/usage/diff-mode#tests",
+    description: "With --diff, what a changed x_test.go puts in scope: file, unchanged or off.",
+  },
+  {
     flag: "--run",
     command: "gooze run",
     href: "/docs/cli/run#run",
@@ -412,13 +418,13 @@ export const docsFlags: DocsFlag[] = [
     alias: "-p",
     command: "gooze run",
     href: "/docs/cli/run#parallel",
-    description: "Number of parallel workers used for mutation testing.",
+    description: "Number of parallel workers used for mutation testing, or auto (the default) for GOMAXPROCS.",
   },
   {
     flag: "--mutation-timeout",
     command: "gooze run",
     href: "/docs/cli/run#timeout",
-    description: "Per-mutation timeout, in seconds, before a mutation is marked timed out.",
+    description: "Per-mutation timeout, in seconds, and the most a timeout derived from the test time can be.",
   },
   {
     flag: "--mutation-memory",
@@ -482,6 +488,18 @@ export const docsFlags: DocsFlag[] = [
     command: "gooze report view",
     href: "/docs/cli/report#view-max-per-file",
     description: "List the survivors of at most N lines per file, then count the rest.",
+  },
+  {
+    flag: "--stats",
+    command: "gooze report view",
+    href: "/docs/cli/report#view-stats",
+    description: "Add statistics per package and the weakest functions to the summary.",
+  },
+  {
+    flag: "--slowest",
+    command: "gooze report view",
+    href: "/docs/cli/report#view-slowest",
+    description: "List the N mutants whose tests took the longest.",
   },
   // global flags
   {

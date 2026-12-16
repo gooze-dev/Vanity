@@ -103,12 +103,12 @@ const faqJsonLd = faqPageJsonLd(faqs)
               </TableRow>
             </TableBody>
           </Table>
-          <p>In the <code>calc</code> story from the{" "}<a href="/docs/quick-start/">quick start</a>, the first run scores{" "}<code>84.62%</code>. With a total threshold of <code>90</code>, the same run fails:</p>
+          <p>In the <code>calc</code> story from the{" "}<a href="/docs/quick-start/">quick start</a>, the first run scores{" "}<code>71.43%</code>. With a total threshold of <code>90</code>, the same run fails:</p>
           <CodeBlock lang="bash" code="gooze run --threshold-total 90 ./..." />
           <Recording name="calc-threshold-total" title="Recorded gooze run below threshold.total" />
           <p>The score line comes first, then one line for each score that is too low, then
             exit code <code>3</code>. The reports are written either way, so the next run still
-            uses the cache. At <code>80</code> the run passes:</p>
+            uses the cache. At <code>70</code> the run passes:</p>
           <Recording name="calc-threshold-met" title="Recorded gooze run that meets threshold.total" />
           <p>A file threshold names each file below it:</p>
           <Recording name="calc-threshold-file" title="Recorded gooze report view below threshold.file" />
@@ -149,7 +149,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
             (flags <code>--threshold-diff-total</code>, <code>--threshold-diff-average</code>,{" "}<code>--threshold-diff-file</code>) apply only to <code>gooze run --diff</code> and to{" "}<code>view</code> and <code>merge</code> of its reports (<code>-o .gooze-reports/run</code>;
             <code>merge</code> since <code>v1.4.2</code>), and they replace the plain thresholds there. Every other run, view and merge uses the
             plain ones.</p>
-          <p>With this <code>gooze.yaml</code>, <code>main</code> needs 80% and a branch&apos;s
+          <p>With this <code>gooze.yaml</code>, <code>main</code> needs 70% and a branch&apos;s
             changed lines need 100%:</p>
           <Recording name="calc-threshold-config" title="Recorded gooze.yaml with a diff threshold" />
           <p>The <code>boundary-tests</code> branch kills every mutant on its changed lines, so
@@ -195,8 +195,8 @@ const faqJsonLd = faqPageJsonLd(faqs)
               </TableRow>
             </TableBody>
           </Table>
-          <p>In the calc story, a total threshold of <code>90</code> can still be met after the
-            first survivor (12 of 13 is 92.31%), but not after the second, so the run stops there:</p>
+          <p>In the calc story, a total threshold of <code>90</code> can no longer be met once one
+            mutant survives (6 of 7 is 85.71%), so the run stops at the first survivor:</p>
           <CodeBlock lang="bash" code="gooze run --fail-fast gate --threshold-total 90 ./..." />
           <Recording name="calc-fail-fast-gate" title="Recorded gooze run stopped by fail-fast gate" />
           <p>The breach lines are the ones the full run would print, since the results so far

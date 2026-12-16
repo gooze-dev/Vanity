@@ -178,7 +178,7 @@ export function startingTests(): string {
     .join("\n")
 }
 
-// A copy of calc at DIR as the story starts, so the score is 84.62%.
+// A copy of calc at DIR as the story starts, so the score is 71.43%.
 export function freshCalc(dir: string) {
   rmSync(dir, { recursive: true, force: true })
   cpSync(calc, dir, { recursive: true })

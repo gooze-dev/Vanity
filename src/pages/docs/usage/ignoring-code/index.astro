@@ -74,7 +74,39 @@ func f() int {
 }
 `} />
             </div>
+            <div id="replacements">
+              <h3>Example: ignore one replacement</h3>
+              <p>Put the replacements in parentheses after the mutagen name, and only the mutants
+                that write one of them are ignored. The other mutants of the line still run:</p>
+              <CodeBlock lang="go" code={`if n > hi { //gooze:ignore comparison(>=)`} />
+            </div>
           </div>
+        </div>
+        <div id="reasons">
+          <h2>Say why with reason=</h2>
+          <p>In <code>v1.8.0+</code>, a directive can end with <code>reason=</code> and why the
+            mutants are ignored. Anything after the reason is a free note:</p>
+          <CodeBlock lang="go" code={`//gooze:ignore comparison reason=equivalent the cache size is never negative
+//gooze:ignore body reason=deferred until the API settles`} />
+          <p>The reasons tools know are:</p>
+          <ul>
+            <li><code>equivalent</code>: the mutant can&apos;t change what the code does.</li>
+            <li><code>not-useful</code>: killing it isn&apos;t worth a test.</li>
+            <li><code>deferred</code>: a test is planned.</li>
+            <li><code>tested-elsewhere</code>: tests Gooze doesn&apos;t run already kill it.</li>
+          </ul>
+          <p>A directive with a reason and no mutagen, such as{" "}<code>//gooze:ignore reason=not-useful</code>, ignores every mutagen. Before{" "}<code>v1.8.0</code>, the reason was read as a mutagen name and nothing was ignored.</p>
+          <p><code>gooze run --ignored</code> lists every mutant a directive keeps from being
+            tested, with its reason, then counts them by reason and by mutagen. It runs no tests.
+            Paths, <code>--mutagens</code>, <code>--diff</code> and <code>--run</code> select them
+            as for a run:</p>
+          <CodeBlock lang="bash" code="gooze run --ignored --mutagens body ./..." />
+          <CodeBlock lang="text" code={`Ignored (2):
+d.go:34: body (deferred): func Sub(a, b int) int { -> func Sub(a, b int) int { return *new(int) }
+d.go:34: body (deferred): func Sub(a, b int) int { -> func Sub(a, b int) int { return 1 }
+
+By reason: deferred 2
+By mutagen: body 2`} />
         </div>
         <div id="arid">
           <h2>Arid code (--arid)</h2>

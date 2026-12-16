@@ -52,7 +52,7 @@ const faqs = [
   },
   {
     q: "Which names does `--mutagens` accept?",
-    a: "Every mutagen Gooze has, in any case: the nine that run by default (`arithmetic`, `boolean`, `numbers`, `comparison`, `logical`, `unary`, `bitwise`, `increment`, `assignment`) and the three that run only when named (`branch`, `statement`, `loop`). Separate them with commas or repeat the flag. Any other name exits with code `2`.",
+    a: "Every mutagen Gooze has, in any case: the nine that run by default (`arithmetic`, `boolean`, `numbers`, `comparison`, `logical`, `unary`, `bitwise`, `increment`, `assignment`) and the ones that run only when named (`branch`, `statement`, `loop`, and in `v1.9.0+` `return`, `strings`, `concurrency`, `call`, `body`). Separate them with commas or repeat the flag. Any other name exits with code `2`.",
   },
   {
     q: "Can I combine `--run` with `--shard`?",
@@ -82,9 +82,9 @@ const faqJsonLd = faqPageJsonLd(faqs)
             quick start, with one more function below <code>InRange</code> in{" "}<code>calc.go</code>, and its test in <code>calc_test.go</code>:</p>
           <CodeBlock lang="go" code={percent} />
           <CodeBlock lang="go" code={percentTest} />
-          <p>A full run now tests 23 mutations, 13 in <code>InRange</code> and 10 in{" "}<code>Percent</code>:</p>
+          <p>A full run now tests 17 mutations, 7 in <code>InRange</code> and 10 in{" "}<code>Percent</code>:</p>
           <CodeBlock lang="bash" code="gooze run ./..." />
-          <Recording name="calc-func-first-run" title="Recorded last line of a full gooze run on calc with Percent" />
+          <Recording name="calc-func-first-run" title="Recorded end of a full gooze run on calc with Percent" />
           <p>The report shows that both survivors are in <code>InRange</code>, on lines 10 and 13.{" "}<code>Percent</code> has none:</p>
           <Recording name="calc-func-report-view" title="Recorded gooze report view of calc with Percent" />
           <p>You want to work on <code>InRange</code> alone, without testing{" "}<code>Percent</code>&apos;s mutants on every try.</p>
@@ -97,15 +97,15 @@ const faqJsonLd = faqPageJsonLd(faqs)
           <p>Then check what a run limited to <code>InRange</code> would test:</p>
           <CodeBlock lang="bash" code="gooze run --estimate --run '^InRange$' ./..." />
           <Recording name="calc-func-estimate" title="Recorded gooze run --estimate --run '^InRange$'" />
-          <p>The first line names the selection. The count is 13: the mutations of{" "}<code>InRange</code> only. The 10 in <code>Percent</code> are left out.</p>
+          <p>The first line names the selection. The count is 7: the mutations of{" "}<code>InRange</code> only. The 10 in <code>Percent</code> are left out.</p>
         </div>
         <div id="run">
           <h2>Run it</h2>
           <CodeBlock lang="bash" code="gooze run --run '^InRange$' ./..." />
-          <Recording name="calc-func-run" title="Recorded last lines of gooze run --run '^InRange$'" />
-          <p>The score covers only the 13 mutations of <code>InRange</code>, and the end of the
+          <Recording name="calc-func-run" title="Recorded end of gooze run --run '^InRange$'" />
+          <p>The score covers only the 7 mutations of <code>InRange</code>, and the end of the
             line says so (<code>functions matching ^InRange$</code>). The new case killed the
-            survivor on line 10. The next line says where the reports of this run are.</p>
+            survivor on line 10. The next lines say where the reports of this run are and where the time went.</p>
         </div>
         <div id="survivors">
           <h2>See what still survives</h2>
@@ -122,7 +122,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
           <CodeBlock lang="go" code={`		// upper bound is inside
 		{10, 0, 10, true},`} />
           <CodeBlock lang="bash" code="gooze run --run '^InRange$' ./..." />
-          <Recording name="calc-func-rerun" title="Recorded last lines of gooze run --run '^InRange$' after both new cases" />
+          <Recording name="calc-func-rerun" title="Recorded end of gooze run --run '^InRange$' after both new cases" />
           <p>Every narrowed run empties <code>.gooze-reports/run/</code> first, so it holds only
             the latest run. Repeat this loop (write a test, run, read the survivors) until the
             function has no survivors you can kill.</p>
@@ -144,12 +144,12 @@ const faqJsonLd = faqPageJsonLd(faqs)
               mutagens&apos; mutants.</li>
           </ul>
           <p>Here <code>calc_test.go</code> changed, so <code>calc.go</code> is now partial: the
-            report has the 13 results of <code>InRange</code>, and <code>Percent</code>&apos;s
+            report has the 7 results of <code>InRange</code>, and <code>Percent</code>&apos;s
             10 are gone until the next full run:</p>
           <Recording name="calc-func-merged-view" title="Recorded gooze report view after gooze report merge" />
           <p>The next full run re-tests the whole file and gives the project score:</p>
           <CodeBlock lang="bash" code="gooze run ./..." />
-          <Recording name="calc-func-full-run" title="Recorded last line of the full gooze run after the merge" />
+          <Recording name="calc-func-full-run" title="Recorded end of the full gooze run after the merge" />
         </div>
         <div id="cache">
           <h2>Unchanged files are skipped</h2>
@@ -157,8 +157,8 @@ const faqJsonLd = faqPageJsonLd(faqs)
             haven&apos;t changed since the main reports is skipped, and nothing in it is tested.
             Run <code>--run &apos;^InRange$&apos;</code> right after the first full run, before
             you add a case:</p>
-          <Recording name="calc-func-cached-run" title="Recorded last lines of gooze run --run '^InRange$' with nothing changed" />
-          <p>All 13 results of <code>InRange</code> are cached, with both survivors, so the score
+          <Recording name="calc-func-cached-run" title="Recorded end of gooze run --run '^InRange$' with nothing changed" />
+          <p>All 7 results of <code>InRange</code> are cached, with both survivors, so the score
             matches the report from <a href="#start">where you start</a>. The run saves them to{" "}<code>run/</code> and checks the gates and <code>--fail-fast</code> with them. Before{" "}<code>v1.4.2</code>, a run with everything cached printed <code>100.00%</code> and
             passed its gate even when the selection had survivors.</p>
           <p>That&apos;s why the loop starts with a new test: changing the test file is what puts
@@ -190,8 +190,8 @@ const faqJsonLd = faqPageJsonLd(faqs)
         <div id="mutagens">
           <h2>Only some mutagens (--mutagens)</h2>
           <p><code>--mutagens</code> generates only the{" "}<a href="/docs/mutations/">mutagens</a> you list. The names are the nine that
-            run by default (<code>arithmetic</code>, <code>boolean</code>, <code>numbers</code>,{" "}<code>comparison</code>, <code>logical</code>, <code>unary</code>,{" "}<code>bitwise</code>, <code>increment</code>, <code>assignment</code>) and the three
-            that run only when you name them (<code>branch</code>, <code>statement</code>,{" "}<code>loop</code>, see <a href="/docs/mutations/#opt-in">Mutagens you select</a>),
+            run by default (<code>arithmetic</code>, <code>boolean</code>, <code>numbers</code>,{" "}<code>comparison</code>, <code>logical</code>, <code>unary</code>,{" "}<code>bitwise</code>, <code>increment</code>, <code>assignment</code>) and the ones
+            that run only when you name them (<code>branch</code>, <code>statement</code>,{" "}<code>loop</code>, and in <code>v1.9.0+</code> <code>return</code>, <code>strings</code>,{" "}<code>concurrency</code>, <code>call</code>, <code>body</code>; see <a href="/docs/mutations/#opt-in">Mutagens you select</a>),
             in any case, comma-separated or with the flag repeated. Only the arithmetic and numbers mutants of{" "}<code>calc</code>, all of them in <code>Percent</code>:</p>
           <CodeBlock lang="bash" code="gooze run --estimate --mutagens arithmetic,numbers ./..." />
           <Recording name="calc-func-mutagens-estimate" title="Recorded gooze run --estimate --mutagens arithmetic,numbers" />
@@ -199,9 +199,11 @@ const faqJsonLd = faqPageJsonLd(faqs)
             with code <code>2</code> and lists the valid ones:</p>
           <Recording name="run-unknown-mutagen" title="Recorded gooze run --mutagens with an unknown name" />
           <p>Unlike <code>--run</code>, <code>--mutagens</code> also has a config key,{" "}<code>run.mutagens</code> (a list, empty by default, which means the nine defaults), and the
-            environment variable <code>GOOZE_RUN_MUTAGENS</code>. A value there narrows every
-            run, so every run writes to <code>run/</code> and none updates the main reports.
-            Prefer the flag for one-off runs.</p>
+            environment variable <code>GOOZE_RUN_MUTAGENS</code>. In <code>v1.9.0+</code> a
+            value there sets the mutagens of a full run: it writes the main reports and reuses
+            them, and only the flag narrows a run. Before <code>v1.9.0</code>, a value there
+            narrowed every run, so every run wrote to <code>run/</code> and none updated the main
+            reports. Use the flag for one-off runs.</p>
         </div>
         <div id="run-dir">
           <h2>The run directory</h2>

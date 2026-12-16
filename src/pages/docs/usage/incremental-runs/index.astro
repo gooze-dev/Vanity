@@ -113,10 +113,17 @@ const faqJsonLd = faqPageJsonLd(faqs)
             <li>it has no stored reports yet,</li>
             <li>its content changed,</li>
             <li>a test file of its package (any <code>_test.go</code>) changed,</li>
-            <li>the mutators that produced its reports changed (a Gooze upgrade; for example <code>v1.2.0</code>{" "}re-tests reports from version 1 of the <code>comparison</code> mutator), or</li>
+            <li>another source file of its package changed (<code>v1.8.0+</code>; before, a cached{" "}<code>killed</code> could hide a mutant that now survives),</li>
+            <li>its reports were stored with another version of the cache key (<code>v1.9.0+</code>):
+              an older Gooze, or a newer one whose key this one can&apos;t check. The run then
+              says so under the score:{" "}<code>Stored results of files in scope used the cache key of another gooze version, so they are tested again.</code>,</li>
+            <li>the mutators that produced its reports changed (a Gooze upgrade; for example <code>v1.2.0</code>{" "}re-tests reports from version 1 of the <code>comparison</code> mutator, and{" "}<code>v1.9.0</code> the stored results of <code>comparison</code> and{" "}<code>branch</code>),</li>
             <li>a mutator of the run mutates it but its reports hold no results of that mutator,
-              such as a mutator added in a Gooze upgrade or one named in{" "}<code>--mutagens</code> for the first time. Files it doesn&apos;t mutate stay
-              cached.</li>
+              such as a mutator added in a Gooze upgrade or one named in{" "}<code>--mutagens</code> for the first time (files it doesn&apos;t mutate stay
+              cached), or</li>
+            <li>in <code>v1.9.0+</code>, with <code>run.mutagens</code> set, its reports hold a
+              mutagen the list doesn&apos;t have, such as a default one from before the list.
+              Its reports then hold the listed mutagens alone.</li>
           </ul>
           <p>A file whose reports come from a merged{" "}<a href="/docs/usage/single-function/#mutagens"><code>--mutagens</code></a> run holds every
             result of those mutagens. In <code>v1.4.2+</code>, if it hasn&apos;t changed since, the
@@ -128,9 +135,9 @@ const faqJsonLd = faqPageJsonLd(faqs)
             score line of <code>gooze run</code> counts cached and tested results in its scope
             and says how many were which.</p>
           <p>In the <a href="/docs/quick-start/"><code>calc</code> example</a>, the run after
-            the boundary tests were added tested all 13 mutations, because the test file changed.
+            the boundary tests were added tested all 7 mutations, because the test file changed.
             Running again without changes tests nothing and still reports the full score:</p>
-          <Recording name="calc-cached-run" title="Recorded last line of a gooze run with nothing changed" />
+          <Recording name="calc-cached-run" title="Recorded end of a gooze run with nothing changed" />
           <p>To check before a run, <code>gooze run --estimate</code> marks the files that will be
             served from the cache in a <code>CACHE</code> column, with an <code>N CACHED</code> total:</p>
           <Recording name="calc-cached-estimate" title="Recorded gooze run --estimate with everything cached" />
@@ -138,7 +145,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
             history is needed, and uncommitted edits are picked up. See{" "}<a href="/docs/comparison/#incremental-vs-diff">incremental execution vs git diff</a>.
             To mutate only the lines a branch changed, use{" "}<a href="/docs/usage/diff-mode/">git diff mode</a>.</p>
           <p>What the cache does not see: changes in <em>other</em> files that a file&apos;s tests
-            depend on (a helper in another file, a shared test fixture, <code>testdata</code>, a dependency bump).
+            depend on (a helper in another package, a shared test fixture, <code>testdata</code>, a dependency bump).
             Those can leave a cached result out of date. Run a full pass with{" "}<code>--no-cache</code> on a schedule (for
             example nightly on <code>main</code>) to refresh the baseline.</p>
         </div>

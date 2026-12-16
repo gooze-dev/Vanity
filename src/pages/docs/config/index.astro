@@ -132,11 +132,30 @@ const faqJsonLd = faqPageJsonLd(faqs)
                 </TableRow>
                 <TableRow>
                   <TableCell><code>GOOZE_RUN_PARALLEL</code></TableCell>
-                  <TableCell>Worker count for <code>run</code></TableCell>
+                  <TableCell>Worker count for <code>run</code>, or <code>auto</code> for Go&apos;s{" "}<code>GOMAXPROCS</code> (the default in <code>v1.9.0+</code>; <code>1</code> before)</TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell><code>GOOZE_RUN_MUTATION_TIMEOUT</code></TableCell>
-                  <TableCell>Per-mutation timeout (seconds)</TableCell>
+                  <TableCell>Per-mutation timeout (seconds); in <code>v1.9.0+</code>, the most a derived timeout can be</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell><code>GOOZE_RUN_TIMEOUT_FACTOR</code></TableCell>
+                  <TableCell>Derive each package&apos;s mutant timeout from its tests&apos; time: this many
+                    times as long, times <code>run.parallel</code> (default <code>10</code>;{" "}<code>0</code> turns it off); see{" "}<a href="/docs/cli/run/#timeout">Timeouts</a>. <code>v1.9.0+</code></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell><code>GOOZE_RUN_TIMEOUT_RETRIES</code></TableCell>
+                  <TableCell>How many times a mutant that timed out is tested again before it counts
+                    as a timeout (default <code>0</code>); see{" "}<a href="/docs/cli/run/#timeout-retries">Retry timeouts</a>. <code>v1.9.0+</code></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell><code>GOOZE_RUN_BASELINE_RUNS</code>, <code>GOOZE_RUN_FLAKY</code></TableCell>
+                  <TableCell>How many times each package&apos;s tests run without any mutation
+                    (default <code>1</code>), and what to do with flaky tests: <code>fail</code>{" "}(default) or <code>skip</code>; see{" "}<a href="/docs/cli/run/#flaky">Flaky tests</a>. <code>v1.9.0+</code></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell><code>GOOZE_RUN_TEST_SELECTION</code></TableCell>
+                  <TableCell>Which tests run against a mutant: <code>package</code> (default) or{" "}<code>covering</code>; see{" "}<a href="/docs/cli/run/#test-selection">Only the tests that cover a mutant</a>. <code>v1.9.0+</code></TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell><code>GOOZE_RUN_COVERAGE_PROFILE</code></TableCell>
@@ -157,8 +176,21 @@ const faqJsonLd = faqPageJsonLd(faqs)
                     repository.</TableCell>
                 </TableRow>
                 <TableRow>
+                  <TableCell><code>GOOZE_RUN_DIFF_TESTS</code></TableCell>
+                  <TableCell>What a changed <code>x_test.go</code> puts in a diff run&apos;s scope:{" "}<code>file</code> (default), <code>unchanged</code> or <code>off</code>; see{" "}<a href="/docs/usage/diff-mode/#tests">Test changes</a>. <code>v1.8.0+</code></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell><code>GOOZE_RUN_DIFF_COVERAGE</code></TableCell>
+                  <TableCell>In a diff run, report mutants on lines no test runs as{" "}<code>not_covered</code> without testing them (default <code>false</code>); see{" "}<a href="/docs/usage/diff-mode/#diff-coverage">Untested changed lines</a>. <code>v1.9.0+</code></TableCell>
+                </TableRow>
+                <TableRow>
                   <TableCell><code>GOOZE_RUN_MUTAGENS</code></TableCell>
-                  <TableCell>Mutagens to run, comma-separated, for example <code>comparison,boolean</code>{" "}(default empty, the nine defaults; <code>branch</code>, <code>statement</code> and{" "}<code>loop</code> run only when listed). A value makes every run a{" "}<a href="/docs/usage/single-function/#run-dir">narrowed run</a> that writes to{" "}<code>run/</code>.</TableCell>
+                  <TableCell>Mutagens to run, comma-separated, for example <code>comparison,boolean</code>{" "}(default empty, the nine defaults; the{" "}<a href="/docs/mutations/#opt-in">opt-in mutagens</a> run only when listed). In{" "}<code>v1.9.0+</code> they are the mutagens of a full run, which writes the main
+                    reports; before, a value made every run a{" "}<a href="/docs/usage/single-function/#run-dir">narrowed run</a> that wrote to{" "}<code>run/</code>.</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell><code>GOOZE_MUTAGEN_COMPARISON_SUBSUMPTION</code></TableCell>
+                  <TableCell>Make only the comparison replacements that subsume the others (default{" "}<code>true</code>); <code>false</code> makes all five. See{" "}<a href="/docs/mutations/#comparison">comparison</a>. <code>v1.9.0+</code></TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell><code>GOOZE_RUN_WORKSPACE</code></TableCell>
@@ -188,7 +220,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
                 </TableRow>
                 <TableRow>
                   <TableCell><code>GOOZE_RUN_TEST_FLAGS</code></TableCell>
-                  <TableCell>Extra <code>go test</code> flags for every mutant&apos;s tests, separated by spaces, such as{" "}<code>-short -tags=integration</code>; see{" "}<a href="/docs/cli/run/">gooze run</a>. <code>v1.5.0+</code></TableCell>
+                  <TableCell>Extra <code>go test</code> flags for every mutant&apos;s tests, separated by spaces, such as{" "}<code>-short -tags=integration</code>; see{" "}<a href="/docs/cli/run/#flags">gooze run</a>. <code>v1.5.0+</code>. The coverage flags are rejected in <code>v1.9.0+</code>.</TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell><code>GOOZE_REPORT_OCI_COMPAT</code></TableCell>
@@ -245,7 +277,7 @@ gooze run ./...`} />
           <h2>Complete gooze.yaml reference</h2>
           <p>Every supported key, with its default value. All keys are optional:
             Gooze falls back to these defaults when a key is omitted. The{" "}<code>no_cache</code>, <code>no_update_check</code> and <code>run.go_cache*</code>{" "}keys need <code>v1.4.2+</code>; see <a href="#validation">Validation</a> for the
-            old names. <code>run.mutation_memory</code> and <code>run.mutation_disk</code>{" "}need <code>v1.6.1+</code>; <code>gooze config init</code> writes{" "}<code>1024</code> for both, see{" "}<a href="/docs/cli/run#limits">Memory and disk limits</a>.{" "}<code>run.coverage_conditions</code>, <code>arid.*</code> and{" "}<code>report.max_per_file</code> need <code>v1.8.0+</code>.</p>
+            old names. <code>run.mutation_memory</code> and <code>run.mutation_disk</code>{" "}need <code>v1.6.1+</code>; <code>gooze config init</code> writes{" "}<code>1024</code> for both, see{" "}<a href="/docs/cli/run#limits">Memory and disk limits</a>.{" "}<code>run.coverage_conditions</code>, <code>run.diff_tests</code>, <code>arid.*</code> and{" "}<code>report.max_per_file</code> need <code>v1.8.0+</code>.{" "}<code>run.timeout_factor</code>, <code>run.timeout_retries</code>,{" "}<code>run.diff_coverage</code>, <code>run.baseline_runs</code>, <code>run.flaky</code>,{" "}<code>run.test_selection</code> and <code>mutagen.comparison.subsumption</code> need{" "}<code>v1.9.0+</code>, which also changes the defaults of <code>run.parallel</code> (<code>auto</code>) and <code>run.timeout_factor</code> (<code>10</code>, so timeouts are derived).</p>
           <CodeBlock lang="yaml" code={`# gooze.yaml
 output: .gooze-reports        # where reports and the incremental cache live
 no_cache: false               # set true to force a full re-run
@@ -255,20 +287,32 @@ paths:
   exclude: []                 # regex patterns of files to skip, e.g. '^vendor/'
 
 run:
-  parallel: 1                 # concurrent mutation workers
-  mutation_timeout: 120       # per-mutation timeout, in seconds
-  mutation_memory: 0          # MiB of memory one mutation's tests may hold; 0 is no limit (Linux only)
+  parallel: auto              # concurrent mutation workers, or auto for GOMAXPROCS (v1.9.0+; 1 before)
+  mutation_timeout: 120       # per-mutation timeout in seconds; the most a derived timeout can be
+  timeout_factor: 10          # derived timeout: baseline time x this x parallel, 30 s at least; 0 is off (v1.9.0+)
+  timeout_retries: 0          # test a timed-out mutant again up to this many times (v1.9.0+)
+  mutation_memory: 0          # MiB of memory one mutation's tests may hold; 0 sets no limit of its own (Linux only)
   mutation_disk: 0            # MiB of temp and build files one mutation's tests may write; 0 is no limit
   coverage_profile: ''        # e.g. coverage.out to skip uncovered lines
   coverage_conditions: true   # with a profile, a condition whose guarded code never ran is not_covered
   diff: ''                    # git ref, e.g. origin/main: mutate only changed lines (needs git)
-  mutagens: []                # e.g. [comparison, boolean]; empty runs the nine defaults
+  diff_tests: file            # file | unchanged | off: what a changed x_test.go puts in a diff run's scope
+  diff_coverage: false        # in a diff run, mutants on lines no test runs are not_covered (v1.9.0+)
+  mutagens: []                # the mutagens of a full run, e.g. [comparison, boolean]; empty runs the nine defaults
   workspace: overlay          # overlay (go test -overlay) or deep-copy (a project copy per worker)
   fail_fast: "off"            # off | gate | file | first: stop once the quality gates have their answer
   go_cache: isolated          # isolated (Gooze's own cache, reads GOCACHE) or shared (GOCACHE)
   go_cache_size: 2048         # MB that Gooze's own build cache is trimmed to after a run
   go_cache_prewarm: false     # build each package's tests in GOCACHE before its mutants
+  baseline_runs: 1            # runs of each package's tests without a mutation, to find flaky tests (v1.9.0+)
+  flaky: fail                 # fail | skip: what a run does with flaky tests (v1.9.0+)
+  test_selection: package     # package | covering: which tests run against a mutant (v1.9.0+)
   test_flags: []              # extra go test flags, e.g. [-short, -tags=integration] (v1.5.0+)
+
+mutagen:
+  comparison:
+    enum_bounds: false        # treat the lowest and highest constant of a defined integer type as its bounds
+    subsumption: true         # only the replacements that subsume the others: a < b gives <= and != (v1.9.0+)
 
 arid:
   enabled: false              # leave out mutants only a test of a log text, timeout, flag default or metric could kill
@@ -280,13 +324,16 @@ threshold:                    # quality gates; 0 is off; failing one, exit code 
   average: 0                  # the mean of the file scores
   file: 0                     # the score every file must reach
   max_survivors: 0            # the most surviving mutants allowed
+  timeouts: survived          # survived | killed: how timed-out mutants count in the score and the gates
   diff:                       # used instead of the above by gooze run --diff
     total: 0
     average: 0
     file: 0
+    max_survivors: 0          # 0 uses threshold.max_survivors
 
 report:
   format: text                # gooze report view output: text | github | gitlab | sarif | codeclimate | metrics
+  gate: auto                  # auto | diff | total | none: whose thresholds decide exit code 3 in view and merge
   max_per_file: 0             # most lines with survivors listed per file; 0 lists every line
   oci:                        # v1.5.0+
     # compat: true            # unset: on by itself for registry.gitlab.com; true or false sets it for every registry
@@ -314,16 +361,18 @@ log:
           <p><code>gooze run</code> checks the values before it starts and exits with an error for
             any value out of range:</p>
           <ul>
-            <li><code>run.parallel</code> must be at least <code>1</code></li>
+            <li><code>run.parallel</code> must be <code>auto</code> or at least <code>1</code></li>
             <li><code>run.mutation_timeout</code> must be at least <code>1</code> (seconds)</li>
             <li><code>run.mutation_memory</code> and <code>run.mutation_disk</code> must be at least <code>0</code> (MiB)</li>
+            <li><code>run.timeout_factor</code> and <code>run.timeout_retries</code> must be at least <code>0</code>, and <code>run.baseline_runs</code> at least <code>1</code></li>
             <li><code>run.workspace</code> must be <code>overlay</code> or <code>deep-copy</code></li>
+            <li><code>run.diff_tests</code> must be <code>file</code>, <code>unchanged</code> or <code>off</code>; <code>run.flaky</code>{" "}<code>fail</code> or <code>skip</code>; <code>run.test_selection</code>{" "}<code>package</code> or <code>covering</code></li>
             <li><code>run.fail_fast</code> must be <code>off</code>, <code>gate</code>,{" "}<code>file</code> or <code>first</code></li>
             <li>every <code>threshold</code> score must be a number from <code>0</code> to <code>100</code></li>
             <li><code>threshold.max_survivors</code> must be a whole number, at least <code>0</code></li>
             <li>every <code>arid.rules</code> entry must be <code>logging</code>, <code>time</code>,{" "}<code>flags</code> or <code>metrics</code></li>
             <li><code>report.format</code> must be <code>text</code>, <code>github</code>,{" "}<code>gitlab</code>, <code>sarif</code>, <code>codeclimate</code> or <code>metrics</code></li>
-            <li>every <code>run.test_flags</code> entry must be a flag, with its value after{" "}<code>=</code>, and not one Gooze sets itself</li>
+            <li>every <code>run.test_flags</code> entry must be a flag, with its value after{" "}<code>=</code>, and not one Gooze sets itself; in <code>v1.9.0+</code>, not a coverage flag either</li>
           </ul>
           <p>An invalid value exits with code <code>2</code>.</p>
           <p>In <code>v1.4.2+</code>, every key is in snake case. Three old keys still work and print a warning: <code>no-cache</code> is now{" "}<code>no_cache</code>,{" "}

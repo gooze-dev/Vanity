@@ -316,9 +316,9 @@ const metadata = docsMetadata("/docs/ci/github")
         <div id="simple">
           <h2>1. Simplest: checkout and run</h2>
           <p>Install Gooze and run the whole suite. No registry, no caching. For the{" "}<a href="/docs/quick-start/"><code>calc</code></a> package from the quick
-            start, the job log ends with the same line you saw locally:</p>
+            start, the job log ends with the same score you saw locally:</p>
           <CodeBlock lang="yaml" code={simple} />
-          <Recording name="calc-first-run" title="Recorded last line of the first gooze run on calc" />
+          <Recording name="calc-first-run" title="Recorded end of the first gooze run on calc" />
           <p>If you pinned Gooze in <code>go.mod</code> with{" "}<a href="/docs/install/#go-tool"><code>go get -tool</code></a>, drop the install step and run{" "}<code>go tool gooze</code> in place of <code>gooze</code>.</p>
           <p>The job passes even with those two survivors, because no threshold is set. The{" "}<a href="#gate">quality gate</a> below fixes that. First, a bigger module needs the
             run split up.</p>
@@ -335,7 +335,7 @@ const metadata = docsMetadata("/docs/ci/github")
           <h2>3. Sharded + cached baseline</h2>
           <p>Add an OCI baseline so each run only re-tests changed files
             (<a href="/docs/usage/incremental-runs/">incremental runs</a>).
-            If a push doesn&apos;t touch <code>calc.go</code> or its tests, its 13 mutations
+            If a push doesn&apos;t touch <code>calc.go</code> or its tests, its 7 mutations
             come from the cache instead of being tested again.
             Every shard pulls the <code>:main</code> baseline
             for the cache, then hands its reports to the merge job as an artifact; shards never push
@@ -413,7 +413,7 @@ const metadata = docsMetadata("/docs/ci/github")
           <p>Add a threshold to the last Gooze step: in the merge job, after{" "}<code>gooze report merge</code> and the baseline push, when you shard. Below the{" "}<a href="/docs/usage/results/#score">mutation score</a> you set, Gooze exits
             with code <code>3</code> and the job fails:</p>
           <CodeBlock lang="yaml" code={gate} />
-          <p>With <code>60</code>, the <code>calc</code> run at <code>84.62%</code> passes. Raise
+          <p>With <code>60</code>, the <code>calc</code> run at <code>71.43%</code> passes. Raise
             it to <code>90</code> and the same run fails until you add the two boundary tests
             that bring it to <code>100.00%</code>.</p>
           <p class="">A shard doesn&apos;t check thresholds, so gate only in the merge job. The average and

@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     q: "What does a `timeout` status mean in Gooze?",
-    a: "The mutant's tests exceeded `--mutation-timeout` (default `120` seconds). A timeout is not a kill; it lowers the mutation score like a survivor.",
+    a: "The mutant's tests exceeded their timeout: in `v1.9.0+`, a multiple of the time the package's tests take without a mutation, at least 30 seconds and at most `--mutation-timeout` (default `120` seconds). A memory or disk limit also ends in `timeout`. A timeout is not a kill; it lowers the mutation score like a survivor.",
   },
   {
     q: "How is the Gooze mutation score calculated?",
@@ -39,7 +39,7 @@ const faqJsonLd = faqPageJsonLd(faqs)
     <section>
       <script is:inline type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
       <h1 class="mt-0 text-4xl font-bold tracking-tight mb-4">Reading results</h1>
-      <p class="gz-prose gz-prose--lead mb-8">Your run ended with <code>Mutation score: 84.62%</code>. Which mutants survived, and what
+      <p class="gz-prose gz-prose--lead mb-8">Your run ended with <code>Mutation score: 71.43%</code>. Which mutants survived, and what
         should you change? Every mutation ends in one status. The statuses decide your mutation
         score and point to where your tests are weak.</p>
       <div>
@@ -61,14 +61,19 @@ const faqJsonLd = faqPageJsonLd(faqs)
             <li><code>killed</code>: the tests of the package
               that owns the mutated file failed for the mutation
               (<code>go test -count=1</code> on that package).
-              Usually good: your tests caught the change.</li>
+              Usually good: your tests caught the change. In <code>v1.8.0+</code>, the tests stop
+              at the first failing one (<code>-failfast</code>), and the report stores it as{" "}<code>killed_by</code>; the run log and <code>gooze report view --all</code> show it
+              as <code>killed by TestInRange</code>.</li>
             <li><code>survived</code>: the package tests still
               passed. Usually a weak or missing assertion.</li>
             <li><code>not_covered</code>: the mutated line is
               uncovered in the profile passed with{" "}<code>--coverage-profile</code>, so Gooze
-              skipped its tests. It counts as a survivor (it lowers the score) but is tallied
+              skipped its tests. In <code>v1.9.0+</code>,{" "}<a href="/docs/cli/run/#test-selection"><code>run.test_selection: covering</code></a>{" "}and, in a <code>--diff</code> run,{" "}<a href="/docs/usage/diff-mode/#diff-coverage"><code>run.diff_coverage</code></a> find
+              such lines without a profile of yours. It counts as a survivor (it lowers the score) but is tallied
               separately.</li>
-            <li><code>timeout</code>: the tests exceeded{" "}<code>--mutation-timeout</code> (default <code>120</code>{" "}seconds). A timeout is not a kill.</li>
+            <li><code>timeout</code>: the tests exceeded their timeout, or a{" "}<a href="/docs/cli/run/#limits">memory or disk limit</a>. In <code>v1.9.0+</code> the
+              timeout is derived from the package&apos;s test time, at least 30 seconds and at
+              most <code>--mutation-timeout</code> (default <code>120</code> seconds); see{" "}<a href="/docs/cli/run/#timeout">Timeouts</a>. A timeout is not a kill.</li>
             <li><code>error</code>: the mutant did not
               compile; excluded from the score. In <code>v1.4.2+</code>, the plain output of{" "}<code>gooze run</code> prints only its status line, with no diff, and{" "}<a href="/docs/cli/report/#view-build-errors"><code>gooze report view</code></a> lists it under{" "}<code>Build errors</code>. In <code>v1.5.1+</code>, Gooze doesn&apos;t
                 create the mutants it can tell won&apos;t build: a constant divisor of an integer
@@ -90,9 +95,9 @@ const faqJsonLd = faqPageJsonLd(faqs)
             <li><code>error</code> mutants (did not compile) are
               left out entirely. With no scorable mutations the score is <code>100%</code>.</li>
             <li><code>equivalent</code> mutants (<code>v1.8.0+</code>) are not counted in{" "}<code>all mutations</code> either.</li>
-            <li><code>gooze run</code>,{" "}<code>gooze report merge</code>, and{" "}<code>gooze report view</code> print it as{" "}<code>Mutation score: NN.NN%</code> followed by a breakdown, for example{" "}<code>(11 killed, 2 survived)</code>. <code>gooze run</code> scores every result
-              in its scope, cached and tested, and adds how many were which:{" "}<code>(11 killed, 2 survived; 0 cached, 13 tested)</code>. A run narrowed with{" "}<a href="/docs/usage/diff-mode/#scores"><code>--diff</code></a>,{" "}<a href="/docs/usage/single-function/"><code>--run</code> or{" "}<code>--mutagens</code></a> scores only its selection and
-              names it at the end, for example{" "}<code>(13 killed, 0 survived; 0 cached, 13 tested; changed lines since main)</code>.
+            <li><code>gooze run</code>,{" "}<code>gooze report merge</code>, and{" "}<code>gooze report view</code> print it as{" "}<code>Mutation score: NN.NN%</code> followed by a breakdown, for example{" "}<code>(5 killed, 2 survived)</code>. <code>gooze run</code> scores every result
+              in its scope, cached and tested, and adds how many were which:{" "}<code>(5 killed, 2 survived; 0 cached, 7 tested)</code>. A run narrowed with{" "}<a href="/docs/usage/diff-mode/#scores"><code>--diff</code></a>,{" "}<a href="/docs/usage/single-function/"><code>--run</code> or{" "}<code>--mutagens</code></a> scores only its selection and
+              names it at the end, for example{" "}<code>(7 killed, 0 survived; 0 cached, 7 tested; changed lines since main)</code>.
               To fail CI
               below a minimum, see{" "}<a href="/docs/ci/quality-gates/">quality gates</a>.</li>
             <li><code>_index.yaml</code> stores the raw counts but
@@ -133,7 +138,11 @@ const faqJsonLd = faqPageJsonLd(faqs)
               bounds: <code>{"{0, 0, 10, true}"}</code> and <code>{"{10, 0, 10, true}"}</code>.</li>
             <li>Run Gooze again and check that it&apos;s killed now:</li>
           </ol>
-          <Recording name="calc-fixed-run" title="Recorded last line of gooze run after adding the boundary tests" />
+          <Recording name="calc-fixed-run" title="Recorded end of gooze run after adding the boundary tests" />
+          <p>In <code>v1.9.0+</code>, the lines after the score say which stored survivors your test killed and where the time went. See <a href="/docs/cli/run/#after-score">After the score</a>.</p>
+          <p>Many survivors in one function can mean the function is pseudo-tested: tests run it
+            but check nothing it does. Run the <a href="/docs/mutations/#body"><code>body</code></a>{" "}mutagen, and <code>gooze report view</code> lists those functions first. For the
+            functions with the lowest scores, use{" "}<a href="/docs/cli/report/#view-stats"><code>--stats</code></a>.</p>
           <p>If the code should not be tested (generated code, debug helpers), skip it
             instead: see <a href="/docs/usage/ignoring-code/">Ignoring code</a>.</p>
         </div>

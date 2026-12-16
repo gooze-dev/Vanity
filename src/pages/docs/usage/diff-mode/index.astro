@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     q: "Why did a test change put a whole source file in scope?",
-    a: "A changed or new `x_test.go` can kill mutants anywhere in `x.go`, so Gooze tests `x.go` in full. Since `v1.4.2`, a source without its own test file is never pulled in by a test change; only its own changed lines are in scope.",
+    a: "A changed or new `x_test.go` can kill mutants anywhere in `x.go`, so Gooze tests `x.go` in full. Since `v1.4.2`, a source without its own test file is never pulled in by a test change; only its own changed lines are in scope. In `v1.8.0+`, `--diff-tests unchanged` or `--diff-tests off` narrows this.",
   },
   {
     q: "Which score should a CI gate read in diff mode?",
@@ -75,12 +75,12 @@ const faqJsonLd = faqPageJsonLd(faqs)
           <Recording name="calc-diff-estimate" title="Recorded gooze run --estimate --diff main on the calc branch" />
           <p>The first line says how many files changed since <code>main</code> and names the
             merge base commit. The table lists only the files in scope, and its counts cover
-            the changed lines only. Unchanged files aren&apos;t listed. Here all 13 mutations of{" "}<code>calc.go</code> are in scope, because the branch changed its test file (see{" "}<a href="#tests">below</a>). Then run it:</p>
+            the changed lines only. Unchanged files aren&apos;t listed. Here all 7 mutations of{" "}<code>calc.go</code> are in scope, because the branch changed its test file (see{" "}<a href="#tests">below</a>). Then run it:</p>
           <CodeBlock lang="bash" code="gooze run --diff main ./..." />
-          <Recording name="calc-diff-run" title="Recorded last lines of gooze run --diff main on the calc branch" />
+          <Recording name="calc-diff-run" title="Recorded end of gooze run --diff main on the calc branch" />
           <p>The run ends with one score line. It covers the changed lines only and says so at
-            the end (<code>changed lines since main</code>). The next line says where the
-            reports of this run are: a diff run doesn&apos;t change the main reports (see{" "}<a href="#scores">The score of the change</a>).</p>
+            the end (<code>changed lines since main</code>). The next lines say where the
+            reports of this run are and where the time went: a diff run doesn&apos;t change the main reports (see{" "}<a href="#scores">The score of the change</a>).</p>
           <p><code>REF</code> is anything <code>git rev-parse</code> accepts: a branch (<code>origin/main</code>), a tag (<code>v1.2.0</code>), a commit SHA or{" "}<code>HEAD~3</code>. Path arguments and <code>-x/--exclude</code> (or{" "}<code>paths.exclude</code>) still apply, and diff mode narrows the result further:</p>
           <CodeBlock lang="bash" code="gooze run --diff origin/main -x '^mocks/' ./internal/..." />
           <p>To use diff mode on every run, set <code>run.diff</code> in <code>gooze.yaml</code>{" "}or <code>GOOZE_RUN_DIFF</code> in the environment. The flag overrides both, and{" "}<code>--diff=&quot;&quot;</code> turns a configured value off for one run:</p>
@@ -113,6 +113,35 @@ run:
             change to that file put it in scope in full.</p>
           <p>That is what happens on the <code>calc</code> branch above: the branch changes only{" "}<code>calc_test.go</code>, so all of <code>calc.go</code> is tested, including the
             two bound checks the new tests kill.</p>
+          <p>In <code>v1.8.0+</code>, <code>--diff-tests</code> (<code>run.diff_tests</code>,{" "}<code>GOOZE_RUN_DIFF_TESTS</code>) sets what a changed <code>x_test.go</code> puts in
+            scope:</p>
+          <ul>
+            <li><code>file</code> (the default): all of <code>x.go</code>, as above.</li>
+            <li><code>unchanged</code>: all of <code>x.go</code> only when it has no changed lines
+              of its own. When you change both, only the lines you changed in{" "}<code>x.go</code> are in scope.</li>
+            <li><code>off</code>: only changed lines, in every file. A test change puts nothing in
+              scope.</li>
+          </ul>
+          <CodeBlock lang="bash" code="gooze run --diff origin/main --diff-tests unchanged ./..." />
+        </div>
+        <div id="diff-coverage">
+          <h2>Untested changed lines</h2>
+          <p>A mutant on a line that no test runs can&apos;t be killed, but it still runs its
+            package&apos;s tests. On a slow suite that is most of a pull request job. In{" "}<code>v1.9.0+</code>, <code>run.diff_coverage: true</code> runs each package&apos;s tests
+            once with a coverage profile, before its first mutant, and reports the mutants on lines
+            no test runs as <code>not_covered</code> without testing them:</p>
+          <CodeBlock lang="yaml" code={`run:
+  diff_coverage: true`} />
+          <ul>
+            <li>It is off by default, because <code>not_covered</code> doesn&apos;t count toward{" "}<code>threshold.max_survivors</code>; turning it on would loosen that gate. Gate
+              these runs on the score too.</li>
+            <li>A test that runs your code in a subprocess without passing on its environment
+              (<code>GOCOVERDIR</code>) isn&apos;t seen. The <code>deep-copy</code> workspace
+              leaves the setting out; <a href="/docs/cli/run/#test-selection"><code>run.test_selection: covering</code></a>{" "}maps each test instead.</li>
+            <li>If the coverage run fails, the package&apos;s mutants run every test, as before.</li>
+            <li>Stored <code>not_covered</code> results stay until the file or its package&apos;s
+              tests change.</li>
+          </ul>
         </div>
         <div id="scores">
           <h2>The score of the change</h2>
@@ -124,7 +153,7 @@ run:
             request&apos;s own code. When the branch changes no Go lines, there is nothing to
             mutate: the score is <code>100.00%</code>, the run exits with <code>0</code>, and the
             gate passes.</p>
-          <Recording name="calc-diff-no-changes" title="Recorded last lines of gooze run --diff main with no changes" />
+          <Recording name="calc-diff-no-changes" title="Recorded end of gooze run --diff main with no changes" />
           <p>The main reports still hold the last full run, the one on <code>main</code> with the
             two survivors:</p>
           <CodeBlock lang="bash" code="gooze report view" />
@@ -171,7 +200,9 @@ gooze report view`} />
             <li><strong>Baseline.</strong> Don&apos;t push a diff run&apos;s reports as the
               baseline. Push from the full run on <code>main</code>.</li>
             <li><strong>Coverage profile.</strong> <code>--coverage-profile</code> still applies:
-              changed lines that no test runs are reported as <code>not_covered</code>.</li>
+              changed lines that no test runs are reported as <code>not_covered</code>. Without a
+              profile, <a href="#diff-coverage"><code>run.diff_coverage</code></a> does the same
+              (<code>v1.9.0+</code>).</li>
             <li><strong>Thresholds.</strong> A diff run checks the{" "}<a href="/docs/ci/quality-gates/#diff"><code>threshold.diff</code></a> keys
               (<code>--threshold-diff-total</code> and the others) on the changed lines, not the
               plain thresholds, and exits with code <code>3</code> below one.</li>

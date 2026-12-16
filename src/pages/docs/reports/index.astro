@@ -71,12 +71,24 @@ const sarifFields = [
         </div>
         <div id="fields">
           <h2>Line and scope fields</h2>
-          <p>A report file has two more fields at the end:</p>
+          <p>A report file ends with these fields:</p>
           <ul>
             <li><code>line</code>: the source line of the mutation. Every run writes it; reports
               from older versions don&apos;t have it.</li>
             <li><code>scope</code>: only in reports of a narrowed run. It records what the run
               selected. A report without <code>scope</code> covers its file in full.</li>
+            <li><code>cache_key</code> (<code>v1.9.0+</code>): the version of the cache key the
+              result was stored with. A report without one comes from <code>v1.8.0</code>, which
+              is version <code>2</code>. A file whose stored results have another version is
+              tested again; see{" "}<a href="/docs/usage/incremental-runs/#invalidation">When a file is re-tested</a>.</li>
+          </ul>
+          <p>Each mutation result can also have:</p>
+          <ul>
+            <li><code>killed_by</code> (<code>v1.8.0+</code>): the test that killed the mutant.</li>
+            <li><code>duration_ms</code> (<code>v1.9.0+</code>): how long its tests took, in
+              milliseconds; at least <code>1</code>, and left out when no test ran. A mutant
+              tested again gets a new time, so its report changes even when its status
+              doesn&apos;t. The file name doesn&apos;t change.</li>
           </ul>
           <p>The end of a report file in <code>.gooze-reports/run/</code> after{" "}<code>gooze run --run &apos;^InRange$&apos;</code> on <code>calc</code> (see{" "}<a href="/docs/usage/single-function/">One function at a time</a>):</p>
           <Recording name="calc-func-run-report" title="Recorded last lines of a report file in .gooze-reports/run" />

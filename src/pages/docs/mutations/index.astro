@@ -27,9 +27,9 @@ const mutationTypes = [
     name: "comparison",
     ops: "`<` `>` `<=` `>=` `==` `!=`",
     desc: "Swaps a relational operator. Exposes untested boundaries (off-by-one) and branches that are never taken in tests.",
-    rule: "each operator becomes every other comparison operator (`>=` shown; also `>`, `<=`, `==`, `!=`), except the one equivalent mutant when an operand can't be smaller than the other: `\"\"`, or `0` compared with `len(...)`, `cap(...)`, an unsigned value or a length stored in a variable that is never written again. `len(s) == 0` never becomes `len(s) <= 0`, which behaves the same. In `v1.4.2+` it also skips the mutant that no value can pass when one side is the `math.Min*` or `math.Max*` constant of the other side's integer type: `v == math.MinInt64` never becomes `v <= math.MinInt64`. This needs `v` to be a parameter or a `var` declared with a predeclared integer type such as `int64` or `uint8`; a variable defined with `:=`, `byte` and `rune` keep their mutants. This is version 2 of the mutator (since `v1.2.0`); reports from version 1 are re-tested on upgrade. In `v1.8.0+` these mutants are reported with the status `equivalent` (rule `minimum-operand`) instead of being left out; see [Equivalent mutants](/docs/usage/results/#equivalent).",
+    rule: "each operator becomes every other comparison operator, except the one equivalent mutant when an operand can't be smaller than the other: `\"\"`, or `0` compared with `len(...)`, `cap(...)`, an unsigned value or a length stored in a variable that is never written again. `len(s) == 0` never becomes `len(s) <= 0`, which behaves the same. In `v1.4.2+` it also skips the mutant that no value can pass when one side is the `math.Min*` or `math.Max*` constant of the other side's integer type: `v == math.MinInt64` never becomes `v <= math.MinInt64`. This needs `v` to be a parameter or a `var` declared with a predeclared integer type such as `int64` or `uint8`; a variable defined with `:=`, `byte` and `rune` keep their mutants. This is version 2 of the mutator (since `v1.2.0`); reports from version 1 are re-tested on upgrade. In `v1.8.0+` these mutants are reported with the status `equivalent` (rule `minimum-operand`) instead of being left out; see [Equivalent mutants](/docs/usage/results/#equivalent). In `v1.9.0+`, a comparison of integers or strings gets only the replacements that subsume the others: `a < b` becomes `a <= b` and `a != b` (`<=` shown), and not `>`, `>=` or `==`, since a test that tells `<=` or `!=` from `<` tells those apart too. A float comparison keeps all five, because of NaN, and so does an operand of unknown type. `mutagen.comparison.subsumption: false` makes all five again; pass `--no-cache` once after you change it. This is version 3 of the mutator, so stored comparison results are re-tested once on upgrade.",
     example: `- if a < b {
-+ if a >= b {`,
++ if a <= b {`,
     survives: "a boundary or the two branches of this condition aren't both exercised.",
   },
   {
@@ -102,7 +102,7 @@ const mutationTypes = [
 const optInTypes = [
   {
     name: "branch",
-    does: "Inverts an `if` condition and forces it `true` and `false`; removes an `if` block (such as `if err != nil { return err }`) and an `else` block; empties each `switch` case. A `for` condition is inverted and forced `false`, never `true`.",
+    does: "Inverts an `if` condition and forces it `true` and `false`; removes an `if` block (such as `if err != nil { return err }`) and an `else` block; empties each `switch` case. A `for` condition is inverted and forced `false`, never `true`. In `v1.9.0+` it also empties each clause of a type switch and of a `select`, `default` included, one at a time; a clause that binds a variable keeps it used with `_ = v`. A switch or `select` whose clauses all end in a `return` or another terminating statement gets no clause mutants, since emptying one would leave the function without a `return`. This is version 2 of the mutator, so stored `branch` results are re-tested once.",
   },
   {
     name: "statement",
@@ -112,6 +112,26 @@ const optInTypes = [
     name: "loop",
     does: "Changes a loop boundary (`<` ↔ `<=`, `>` ↔ `>=`), empties a loop body, removes `break` and `continue`, and replaces a recursive call with `0`. A body is emptied only when a post statement or a `range` still ends the loop, `break` is removed only from a loop with a condition or a `range`, and a recursive call is replaced only in a function that returns one number.",
   },
+  {
+    name: "return",
+    does: "`v1.9.0+`. Replaces each returned value with the zero value of the function's result type: an error with `nil` (`return err` to `return nil`), a computed number, string or bool with `0`, `\"\"` or `false`, and a pointer, slice, map, channel, func or interface with `nil`. Values that are already zero, numeric and bool literals (which `numbers` and `boolean` change), recursive calls (which `loop` changes), structs, arrays, type parameters and bare returns are left alone. Needs type information.",
+  },
+  {
+    name: "strings",
+    does: "`v1.9.0+`. Replaces a string literal with `\"\"`, and an empty one with `\"gooze\"`; raw strings too. Import paths, struct tags, literals that are indexed or sliced, constants a constant expression needs (such as `len` of a constant used as an array length), and keys or case values that would equal another are left alone. Format strings are mutated. With `--arid`, the strings of logging calls are ignored.",
+  },
+  {
+    name: "concurrency",
+    does: "`v1.9.0+`. Removes a lock and its unlock together (`s.mu.Lock(); defer s.mu.Unlock()`), makes an atomic add or store a plain one (`atomic.AddInt64(&n, 1)` to `n += 1`), and makes an unbuffered channel buffered (`make(chan T)` to `make(chan T, 1)`). A lock on a bare variable, one locked again between the pair, and a pair around a `sync.Cond`'s `Wait` keep their locks. Most of these mutants are killed only with `--test-flags=-race`, or they time out.",
+  },
+  {
+    name: "call",
+    does: "`v1.9.0+`. Changes what crosses a call, one mutant of each kind per call: swaps the first two arguments of the same type (`repo.Move(from, to)` to `repo.Move(to, from)`), makes the first argument it can its zero value (`svc.Notify(ctx, userID, msg)` to `svc.Notify(ctx, 0, msg)`), and makes the result of `x = f()` the zero value. A test that only checks that a dependency was called, as with a loose mock matcher, lets these survive. Symmetric functions such as `Max`, `Min` and `Equal` are not swapped, and a literal, a `context.Context`, an `io.Writer` or `io.Reader` and an argument of a generic function are not zeroed. Builtins and conversions are left alone. Needs type information.",
+  },
+  {
+    name: "body",
+    does: "`v1.9.0+`. Replaces the body of each function with a fixed one: `{}` for a function without results, `{ return *new(T) }` with zero values for one with results, and also `{ return true }`, `{ return 1 }` or `{ return \"gooze\" }` for a bool, number or string result. A function whose every `body` mutant survives is pseudo-tested: tests run it, yet none notices it gutted. [`gooze report view`](/docs/cli/report/#view-pseudo-tested) lists those functions.",
+  },
 ]
 
 
@@ -119,7 +139,7 @@ const optInTypes = [
 // can extract. The nine defaults are detailed as cards below.
 const referenceRows = [
   { name: "arithmetic", ops: "`+` `-` `*` `/` `%`", rule: "each becomes every other arithmetic operator", def: "Default" },
-  { name: "comparison", ops: "`<` `>` `<=` `>=` `==` `!=`", rule: "each becomes every other comparison operator", def: "Default" },
+  { name: "comparison", ops: "`<` `>` `<=` `>=` `==` `!=`", rule: "each becomes the other comparison operators that subsume the rest", def: "Default" },
   { name: "logical", ops: "`&&` `||`", rule: "`&&` ↔ `||`", def: "Default" },
   { name: "boolean", ops: "`true` `false`", rule: "`true` ↔ `false`", def: "Default" },
   { name: "numbers", ops: "int & float literals", rule: "literal → `0` and `1`", def: "Default" },
@@ -127,9 +147,14 @@ const referenceRows = [
   { name: "bitwise", ops: "`&` `|` `^` `&^` `<<` `>>`", rule: "`&` ↔ `|`, `^` `&^` → `&`, `<<` ↔ `>>`", def: "Default" },
   { name: "increment", ops: "`++` `--`", rule: "`x++` ↔ `x--`", def: "Default" },
   { name: "assignment", ops: "`+=` `-=` `&=` …", rule: "operator swapped; `x op= y` → `x = y`", def: "Default" },
-  { name: "branch", ops: "`if` / `for` / `switch`", rule: "condition inverted or forced; block removed", def: "When selected" },
+  { name: "branch", ops: "`if` / `for` / `switch` / `select`", rule: "condition inverted or forced; block or clause emptied", def: "When selected" },
   { name: "statement", ops: "statements", rule: "delete a statement", def: "When selected" },
   { name: "loop", ops: "`for` / `range`", rule: "boundaries, body, `break` / `continue`", def: "When selected" },
+  { name: "return", ops: "`return` values", rule: "value → zero value (`nil`, `0`, `\"\"`, `false`)", def: "When selected" },
+  { name: "strings", ops: "string literals", rule: "`\"text\"` → `\"\"`, `\"\"` → `\"gooze\"`", def: "When selected" },
+  { name: "concurrency", ops: "locks, atomics, channels", rule: "lock pair removed; atomic made plain; channel buffered", def: "When selected" },
+  { name: "call", ops: "calls", rule: "arguments swapped; an argument or the result zeroed", def: "When selected" },
+  { name: "body", ops: "function bodies", rule: "body replaced with a fixed one", def: "When selected" },
 ]
 
 
@@ -145,7 +170,7 @@ const metadata = docsMetadata("/docs/mutations")
       <div>
         <div id="types">
           <h2>Mutation types</h2>
-          <p>Nine types run by default, and three more run when you select them. Each one makes a single, mechanical change to
+          <p>Nine types run by default, and eight more run when you select them. Each one makes a single, mechanical change to
             one spot in your code, then your tests run against it. If the tests still pass,
             the mutation <strong>survived</strong>, which shows a gap in your tests. Each example below is
             shown as a diff: the <code>-</code> line is
@@ -192,8 +217,9 @@ const metadata = docsMetadata("/docs/mutations")
           </div>
           <div id="opt-in">
             <h3>Mutagens you select</h3>
-            <p><code>branch</code>, <code>statement</code> and <code>loop</code> make larger
-              changes: they remove blocks and statements instead of swapping one operator.
+            <p><code>branch</code>, <code>statement</code>, <code>loop</code>,{" "}<code>return</code>, <code>strings</code>, <code>concurrency</code>,{" "}<code>call</code> and <code>body</code> make larger changes: they remove blocks,
+              statements and whole function bodies, or change values, instead of swapping one
+              operator. The last five need <code>v1.9.0+</code>.
               Many of those changes don&apos;t compile in Go (a variable left unused, a function
               left without a <code>return</code>), and those mutants count as{" "}<code>error</code>, outside the score. Some make code wait forever, such as a
               deleted <code>defer mu.Unlock()</code>, and those count as <code>timeout</code>. So
@@ -205,6 +231,11 @@ const metadata = docsMetadata("/docs/mutations")
             <ul>{optInTypes.map((t) => (
                 <li id={t.name}><code>{t.name}</code>: <Fragment set:html={withCode(t.does)} /></li>
               ))}</ul>
+            <p>To find the functions your tests run but never check, run <code>body</code> alone,
+              then view its reports:</p>
+            <CodeBlock lang="bash" code={`gooze run --mutagens body ./...
+gooze report view -o .gooze-reports/run`} />
+            <p>To make one of them part of every full run, list it with the defaults in{" "}<a href="/docs/config/#example"><code>run.mutagens</code></a>.</p>
           </div>
           <p>To run only some types, or to add the ones you select, pass{" "}<a href="/docs/usage/single-function/#mutagens"><code>--mutagens</code></a>{" "}with every type to run, for example <code>gooze run --mutagens comparison ./...</code>.</p>
           <p>Skip a line or block with the{" "}<a href="/docs/usage/ignoring-code/"><code>{"//gooze:ignore"}</code> directive</a>.</p>

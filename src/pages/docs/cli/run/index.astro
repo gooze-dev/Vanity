@@ -76,6 +76,13 @@ const runFlags: RunFlag[] = [
     configKey: "run.diff",
   },
   {
+    flag: "--diff-tests",
+    description:
+      "`v1.8.0+`. With `--diff`, what a changed `x_test.go` puts in scope: `file` all of `x.go`, `unchanged` all of `x.go` only when it has no changed lines of its own, `off` only changed lines. See [Test changes](/docs/usage/diff-mode/#tests). Env: `GOOZE_RUN_DIFF_TESTS`.",
+    defaultValue: "file",
+    configKey: "run.diff_tests",
+  },
+  {
     flag: "--run",
     description:
       "Mutate only functions whose name matches this Go regular expression, like `go test -run` (`Name`, and `Type.Name` for methods; unanchored). Flag only. Not with `--shard`.",
@@ -84,9 +91,8 @@ const runFlags: RunFlag[] = [
   {
     flag: "--mutagens",
     description:
-      "Generate only these mutagens: comma-separated or repeated, any case (`arithmetic`, `boolean`, `numbers`, `comparison`, `logical`, `unary`, `bitwise`, `increment`, `assignment`, and the opt-in `branch`, `statement`, `loop`). Env: `GOOZE_RUN_MUTAGENS`.",
-    defaultValue: "empty (the nine defaults)",
-    configKey: "run.mutagens",
+      "Narrow a run to these mutagens: comma-separated or repeated, any case (`arithmetic`, `boolean`, `numbers`, `comparison`, `logical`, `unary`, `bitwise`, `increment`, `assignment`, and the opt-in `branch`, `statement`, `loop`, `return`, `strings`, `concurrency`, `call`, `body`). Its reports go to `run/`. The config key and `GOOZE_RUN_MUTAGENS` set the mutagens of a full run instead; see below.",
+    defaultValue: "empty (the mutagens of a full run)",
   },
   {
     flag: "--threshold-total",
@@ -137,15 +143,15 @@ const runFlags: RunFlag[] = [
   },
   {
     flag: "--test-flags",
-    description: "`v1.5.0+`. Extra `go test` flags for the tests of every mutant, such as `-short`, `-race`, `-tags=integration` or `-skip=TestSlow`. Repeatable, or several in one value separated by spaces; a flag's value goes after `=`. `-json`, `-count`, `-vet`, `-overlay`, `-c` and `-o` are rejected with exit code `2`, since Gooze sets them itself. Env: `GOOZE_RUN_TEST_FLAGS`.",
+    description: "`v1.5.0+`. Extra `go test` flags for the tests of every mutant, such as `-short`, `-race`, `-tags=integration` or `-skip=TestSlow`. Repeatable, or several in one value separated by spaces; a flag's value goes after `=`. `-json`, `-count`, `-vet`, `-overlay`, `-c` and `-o` are rejected with exit code `2`, since Gooze sets them itself. In `v1.9.0+`, so are the coverage flags (`-cover`, `-coverpkg`, `-coverprofile`, `-covermode`), since `go test` then ignores the overlay and every mutant would survive. Env: `GOOZE_RUN_TEST_FLAGS`.",
     defaultValue: "empty",
     configKey: "run.test_flags",
   },
   {
     flag: "--parallel",
     alias: "-p",
-    description: "Number of parallel workers for mutation testing (at least `1`).",
-    defaultValue: "1",
+    description: "Number of parallel workers for mutation testing (at least `1`), or `auto` for Go's `GOMAXPROCS`. See Parallel workers below. Env: `GOOZE_RUN_PARALLEL`.",
+    defaultValue: "auto",
     configKey: "run.parallel",
   },
   {
@@ -155,13 +161,13 @@ const runFlags: RunFlag[] = [
   },
   {
     flag: "--mutation-timeout",
-    description: "Timeout in seconds for testing one mutation (at least `1`); a mutation that exceeds it is reported as `timeout`.",
+    description: "Timeout in seconds for testing one mutation (at least `1`); a mutation that exceeds it is reported as `timeout`. In `v1.9.0+` each package gets a shorter timeout derived from its tests' time, and this is the most it can be; see Timeouts below.",
     defaultValue: "120",
     configKey: "run.mutation_timeout",
   },
   {
     flag: "--mutation-memory",
-    description: "`v1.6.1+`. Memory in MiB that the tests of one mutation may hold, all their processes together; above it they are killed and the mutation is reported as `timeout`. `0` is no limit. Linux only. Env: `GOOZE_RUN_MUTATION_MEMORY`.",
+    description: "`v1.6.1+`. Memory in MiB that the tests of one mutation may hold, all their processes together; above it they are killed and the mutation is reported as `timeout`. `0` sets no limit of its own; in `v1.9.0+` the tests still stop at half of the memory of the machine or its container. Linux only. Env: `GOOZE_RUN_MUTATION_MEMORY`.",
     defaultValue: "0 (no limit)",
     configKey: "run.mutation_memory",
   },
@@ -291,20 +297,23 @@ const runFlags: RunFlag[] = [
           <h2>What it does (high level)</h2>
           <ol>
             <li>Generates mutations for a source file.</li>
-            <li>Builds the package with the mutated file in place of yours, through{" "}<code>go test -overlay</code>. Your files are never changed (see{" "}<a href="#workspace">Workspace</a>).</li>
+            <li>Builds the package with the mutated file in place of yours, through{" "}<code>go test -overlay</code>. Your files are never changed (see{" "}<a href="#workspace">Workspace</a>). In <code>v1.9.0+</code> it builds the
+              package&apos;s test binary once with all its mutants in it, and picks one mutant per
+              test run (see <a href="#compile-once">Compile once per package</a>).</li>
             <li>Runs the tests of each package once without any mutation. If they fail, every
               mutant would look killed, so that package&apos;s mutants are skipped and the run
-              ends with exit code <code>7</code> and the failing <code>go test</code> output.</li>
+              ends with exit code <code>7</code> and the failing <code>go test</code> output.
+              In <code>v1.9.0+</code> this run also sets the package&apos;s{" "}<a href="#timeout">mutant timeout</a>, and can repeat to find{" "}<a href="#flaky">flaky tests</a>.</li>
             <li>Runs the tests of the package that owns the file (<code>go test -count=1 ./&lt;pkg&gt;</code>)
               to see if they fail. A mutant that does not compile is reported as{" "}<code>error</code>, not killed.</li>
             <li>Writes results into the reports directory.</li>
           </ol>
           <p>It ends with the mutation score of every result in scope, cached and tested, with a
-            breakdown. The first run of the <code>calc</code> example tests all 13 mutations:</p>
-          <Recording name="calc-first-run" title="Recorded last line of the first gooze run on calc" />
+            breakdown, and in <code>v1.9.0+</code> where the time went (see <a href="#after-score">After the score</a>). The first run of the <code>calc</code> example tests all 7 mutations:</p>
+          <Recording name="calc-first-run" title="Recorded end of the first gooze run on calc" />
           <p>Run it again without changes (here after the boundary tests were added) and every
             result comes from the cache:</p>
-          <Recording name="calc-cached-run" title="Recorded last line of a gooze run with nothing changed" />
+          <Recording name="calc-cached-run" title="Recorded end of a gooze run with nothing changed" />
           <p class="">With <code>--no-cache</code> it scores only what it tested; a sharded run scores its
             shard (<code>gooze report merge</code> gives the full score). A{" "}<a href="#narrowed">narrowed run</a> scores only its selection.</p>
         </div>
@@ -329,7 +338,7 @@ const runFlags: RunFlag[] = [
           <ul>
             <li>Gooze diffs from <code>git merge-base REF HEAD</code> to the working tree: committed,
               staged and unstaged changes, plus untracked <code>.go</code> files git doesn&apos;t
-              ignore. A changed <code>x_test.go</code> puts <code>x.go</code> in scope in full; in{" "}<code>v1.4.2+</code>, only a source&apos;s own <code>x_test.go</code> does.</li>
+              ignore. A changed <code>x_test.go</code> puts <code>x.go</code> in scope in full; in{" "}<code>v1.4.2+</code>, only a source&apos;s own <code>x_test.go</code> does. In{" "}<code>v1.8.0+</code>, <code>--diff-tests</code> changes that (see{" "}<a href="/docs/usage/diff-mode/#tests">Test changes</a>).</li>
             <li>It needs git on <code>PATH</code> and a git repository. Without either, or with an
               unknown ref or no merge base, the run exits <code>4</code>.</li>
             <li>Path arguments, <code>-x/--exclude</code>, <code>--shard</code>,{" "}<code>--coverage-profile</code> and <code>--estimate</code> work with it. Below a{" "}<a href="/docs/ci/quality-gates/#diff"><code>--threshold-diff-*</code></a> threshold, the run exits{" "}<code>3</code>.</li>
@@ -352,7 +361,7 @@ const runFlags: RunFlag[] = [
             <li>With <code>--shard</code> it exits <code>2</code>:{" "}<code>--run can&apos;t be combined with --shard: a function-level run is small, so run it in one job</code>.
               A pattern that doesn&apos;t compile exits <code>2</code> with{" "}<code>invalid --run pattern ...</code>.</li>
           </ul>
-          <Recording name="calc-func-run" title="Recorded last lines of gooze run --run '^InRange$'" />
+          <Recording name="calc-func-run" title="Recorded end of gooze run --run '^InRange$'" />
           <p>Guide: <a href="/docs/usage/single-function/">One function at a time</a>.</p>
         </div>
         <div id="mutagens">
@@ -361,15 +370,23 @@ const runFlags: RunFlag[] = [
           <CodeBlock lang="bash" code={`gooze run --mutagens comparison,boolean ./...
 gooze run --mutagens comparison --mutagens boolean ./...`} />
           <p>Valid names are every <a href="/docs/mutations/">mutagen</a>: the nine that run by
-            default and <code>branch</code>, <code>statement</code> and <code>loop</code>, which run
-            only when named. Any other name is a usage error, exit code <code>2</code>:</p>
+            default and <code>branch</code>, <code>statement</code>, <code>loop</code>,{" "}<code>return</code>, <code>strings</code>, <code>concurrency</code>, <code>call</code>{" "}and <code>body</code>, which run only when named. Any other name is a usage error, exit
+            code <code>2</code>:</p>
           <Recording name="run-unknown-mutagen" title="Recorded gooze run --mutagens with an unknown name" />
-          <p>Also config key <code>run.mutagens</code> (a list; empty means the nine defaults) and{" "}<code>GOOZE_RUN_MUTAGENS</code>. A configured value narrows every run.</p>
+          <p>The config key <code>run.mutagens</code> (a list; empty means the nine defaults) and{" "}<code>GOOZE_RUN_MUTAGENS</code> work differently in <code>v1.9.0+</code>: they set the
+            mutagens of a full run, which writes the main reports and reuses them as its cache. Only{" "}<code>--mutagens</code> on the command line narrows a run. To add opt-in mutagens to
+            every run, list them with the defaults:</p>
+          <CodeBlock lang="yaml" code={`run:
+  mutagens: [arithmetic, boolean, numbers, comparison, logical, unary, bitwise, increment, assignment, return]`} />
+          <p>A file whose stored results hold a mutagen the list doesn&apos;t have is tested once
+            more, so its reports hold only the configured ones. Before <code>v1.9.0</code>, a
+            configured value made every run a narrowed run that wrote to <code>run/</code>, so the
+            cache never had results to reuse.</p>
         </div>
         <div id="narrowed">
           <h2>Narrowed runs and run/</h2>
           <p>A run with <code>--diff</code>, <code>--run</code> or <code>--mutagens</code> is a
-            narrowed run:</p>
+            narrowed run (<code>run.mutagens</code> in the config doesn&apos;t narrow it in{" "}<code>v1.9.0+</code>):</p>
           <ul>
             <li>It writes its reports to a fresh <code>&lt;output&gt;/run/</code> (<code>run/shard_N</code> when sharded) and never changes the main reports.</li>
             <li>It uses the main reports as its cache: an unchanged file is skipped (<code>--no-cache</code> tests it anyway).</li>
@@ -378,23 +395,54 @@ gooze run --mutagens comparison --mutagens boolean ./...`} />
             <li><code>gooze report view -o .gooze-reports/run</code> shows its results;{" "}<a href="/docs/cli/report/#merge"><code>gooze report merge</code></a> folds
               them into the main reports.</li>
           </ul>
-          <Recording name="calc-diff-run" title="Recorded last lines of gooze run --diff main on the calc branch" />
+          <Recording name="calc-diff-run" title="Recorded end of gooze run --diff main on the calc branch" />
           <p>Details: <a href="/docs/usage/single-function/#run-dir">the run directory</a>.</p>
         </div>
         <div id="parallel">
           <h2>Parallel workers</h2>
-          <p>Use several workers to test mutations in parallel:</p>
+          <p>Gooze tests several mutations at the same time. In <code>v1.9.0+</code> the default
+            is <code>auto</code>: one worker per CPU Go can use (<code>GOMAXPROCS</code>), and the
+            run starts with <code>Running with 12 worker(s)</code> on a 12-core machine. Before{" "}<code>v1.9.0</code> the default was <code>1</code>. Set a number to pick the count yourself:</p>
           <CodeBlock lang="bash" code="gooze run -p 4 ./..." />
-          <p>This example runs up to 4 mutations at the same time. The value must be at least <code>1</code>:{" "}<code>run.parallel: 0</code> fails with{" "}<code>invalid run.parallel: 0 is out of range: must be at least 1</code>.</p>
+          <p>This example runs up to 4 mutations at the same time. The value must be{" "}<code>auto</code> or at least <code>1</code>:{" "}<code>run.parallel: 0</code> fails with{" "}<code>invalid run.parallel: 0 is out of range: must be at least 1</code>.
+            Also config key <code>run.parallel</code> and <code>GOOZE_RUN_PARALLEL</code>.</p>
         </div>
         <div id="timeout">
           <h2>Timeouts</h2>
-          <p>The tests for each mutation must finish within{" "}<code>--mutation-timeout</code> seconds (default <code>120</code>). A mutation
-            whose tests exceed it is reported as <code>timeout</code>. The timeout must be at
-            least <code>1</code> second; <code>0</code> is an error, not &quot;no timeout&quot;.</p>
+          <p>The tests for each mutation must finish within a timeout. A mutation whose tests
+            exceed it is reported as <code>timeout</code>. A mutant that makes a loop run forever
+            holds a worker until then.</p>
+          <p>In <code>v1.9.0+</code>, Gooze derives each package&apos;s timeout from how long its
+            tests take without any mutation, in the run that checks them first:</p>
+          <CodeBlock lang="text" code="timeout = baseline time × run.timeout_factor × run.parallel" />
+          <ul>
+            <li><code>run.timeout_factor</code> is <code>10</code> by default. The result is at
+              least 30 seconds and at most <code>--mutation-timeout</code>.</li>
+            <li>The factor is multiplied by <code>run.parallel</code>, since that many mutants
+              share the machine the baseline had to itself.</li>
+            <li>The baseline rebuilds the package and its tests as each mutant does, so the build
+              time counts too. With <code>run.baseline_runs</code> above <code>1</code>, the
+              slowest run counts.</li>
+            <li><code>run.timeout_factor: 0</code> uses <code>--mutation-timeout</code> for every
+              mutant, as before <code>v1.9.0</code>.</li>
+          </ul>
+          <p>A fast package&apos;s looping mutant then stops after 30 seconds instead of 120. With{" "}<code>--verbose</code>, the log names each derived timeout:{" "}<code>Derived the mutation timeout package=. baseline=177ms timeout=30s</code>.</p>
+          <p><code>--mutation-timeout</code> (default <code>120</code> seconds) is the ceiling.
+            It must be at least <code>1</code>; <code>0</code> is an error, not &quot;no
+            timeout&quot;.</p>
           <CodeBlock lang="bash" code="gooze run --mutation-timeout 300 ./..." />
-          <p>You can also set it with <code>run.mutation_timeout</code> in{" "}<code>gooze.yaml</code> or <code>GOOZE_RUN_MUTATION_TIMEOUT</code>.
-            If you see many unexpected timeouts, run verbose and inspect the logs:</p>
+          <p>You can also set it with <code>run.mutation_timeout</code> in{" "}<code>gooze.yaml</code> or <code>GOOZE_RUN_MUTATION_TIMEOUT</code>.</p>
+          <div id="timeout-retries">
+            <h3>Retry timeouts</h3>
+            <p>A slow machine or a flaky test can time out once; a mutant that loops forever times
+              out every time. In <code>v1.9.0+</code>, <code>run.timeout_retries</code> tests a
+              mutant that timed out again, up to that many times, before it counts as a timeout.
+              Only a passed deadline is retried, not a memory or disk limit. Each retry costs up to
+              a timeout, so the default is <code>0</code>.</p>
+            <CodeBlock lang="yaml" code={`run:
+  timeout_retries: 1`} />
+          </div>
+          <p>If you see many unexpected timeouts, run verbose and inspect the logs:</p>
           <CodeBlock lang="bash" code="gooze run --verbose ./..." />
         </div>
         <div id="limits">
@@ -410,6 +458,10 @@ gooze run --mutagens comparison --mutagens boolean ./...`} />
               where Go puts <code>t.TempDir()</code>. Files written anywhere else are not counted.</li>
           </ul>
           <CodeBlock lang="bash" code="gooze run --mutation-memory 1024 --mutation-disk 1024 ./..." />
+          <p>In <code>v1.9.0+</code>, <code>run.mutation_memory: 0</code> still sets no limit of
+            its own, but the tests of a mutant stop at half of the memory of the machine or its
+            container, which no healthy test reaches. On macOS and Windows, where the memory
+            limit isn&apos;t enforced, a run with it set warns once:{" "}<code>Warning: run.mutation_memory is only enforced on Linux; on this system a mutant&apos;s tests can use all the memory until the mutation timeout.</code></p>
           <p>Above a limit, Gooze kills the tests and reports the mutation as{" "}<code>timeout</code>.
             A limit is for one mutation: with <code>--parallel 4</code>, four test runs may each
             use it. <code>gooze config init</code> writes <code>1024</code> for both; a{" "}<code>gooze.yaml</code> you already have gets no limit until you add the keys:</p>
@@ -417,10 +469,15 @@ gooze run --mutagens comparison --mutagens boolean ./...`} />
   mutation_memory: 1024
   mutation_disk: 1024`} />
           <p>If the tests of a package go over a limit without any mutation, Gooze doesn&apos;t test
-            its mutations and exits with code <code>7</code>; raise the limit for that project.</p>
+            its mutations and exits with code <code>7</code>; raise the limit for that project.
+            In <code>v1.9.0+</code> the run ends by naming the setting to raise:</p>
+          <CodeBlock lang="text" code={`Raise run.mutation_memory in gooze.yaml (0 is no limit), then run gooze again.
+Raise run.mutation_disk in gooze.yaml (0 is no limit), then run gooze again.
+Raise run.mutation_timeout, or speed these tests up, then run gooze again.`} />
           <p>Gooze also cleans up after every mutation&apos;s tests. It keeps the first and the last
             1 MiB of their output, removes their temp directory, and on Linux stops any process
-            they left running, so none outlives the run or stays a zombie.</p>
+            they left running, so none outlives the run or stays a zombie. On Windows, in{" "}<code>v1.8.0+</code>, a timeout ends the whole <code>go test</code> process tree, so
+            test binaries don&apos;t pile up under <code>run.parallel</code>.</p>
         </div>
         <div id="workspace">
           <h2>Workspace: how mutants are built</h2>
@@ -429,7 +486,7 @@ gooze run --mutagens comparison --mutagens boolean ./...`} />
             copied, and the build cache of your project is reused, so a run doesn&apos;t start
             by rebuilding every package.</p>
           <p>On Gooze&apos;s own <code>pkg/config</code> package (125 mutants, <code>--no-cache</code>,
-            the mean of two rounds on a 12-core machine), overlay takes 22% to 37% less time at
+            the mean of two rounds on a 12-core machine, measured before{" "}<a href="#compile-once">compile once</a>), overlay takes 22% to 37% less time at
             every worker count, with identical results (<code>73.55%</code> in every run):</p>
           <Table>
             <TableHeader>
@@ -465,6 +522,99 @@ gooze run --mutagens comparison --mutagens boolean ./...`} />
             there. It takes longer to start, because each copy builds its packages from scratch.</p>
           <p>You can also set it with <code>run.workspace</code> in <code>gooze.yaml</code> or{" "}<code>GOOZE_RUN_WORKSPACE</code>. Any value other than <code>overlay</code> or{" "}<code>deep-copy</code> exits with code <code>2</code>.</p>
         </div>
+        <div id="compile-once">
+          <h2>Compile once per package</h2>
+          <p>Before <code>v1.9.0</code>, every mutant paid for a full <code>go test</code>: start
+            the toolchain, load the package, compile and link. In <code>v1.9.0+</code>, in the{" "}<code>overlay</code> workspace, Gooze builds each package&apos;s test binary once with
+            all its mutants in it (mutant schemata, also called compile-once mutation testing):</p>
+          <ul>
+            <li>Each function with mutants gets a <code>switch</code> over its mutants, through the
+              overlay, so your files still don&apos;t change.</li>
+            <li>The binary is built with <code>go test -c</code> when the package&apos;s first
+              mutant is due, and removed when its last one is done.</li>
+            <li>Each mutant runs the binary with the environment variable{" "}<code>GOOZE_ACTIVE_MUTANT</code> set to its ID. The tests of the package without any
+              mutation run the same binary with none.</li>
+            <li>Timeouts, memory and disk limits, <code>-failfast</code>, test flags, test
+              selection and flaky tests work as before.</li>
+            <li><code>//line</code> directives keep the file names and line numbers of your
+              source, so stack traces, <code>runtime.Caller</code> and <code>slog</code> source
+              locations don&apos;t change.</li>
+          </ul>
+          <p>On Gooze&apos;s own <code>./pkg/...</code> (390 mutants in 5 packages, 16 workers,{" "}<code>--no-cache</code>), the time spent testing mutants went from 62 s to 7.7 s,
+            about 8 times faster, with the same score and the same count of each status.</p>
+          <p>A mutant is tested with its own <code>go test -overlay</code>, as before, when the
+            binary can&apos;t hold it:</p>
+          <ul>
+            <li>in the <code>deep-copy</code> workspace;</li>
+            <li>outside a function, such as a package-level <code>var</code> or{" "}<code>const</code>;</li>
+            <li>in a function with a label, or one whose mutants make it larger than 256 KiB;</li>
+            <li>in a package with fewer than 2 such mutants;</li>
+            <li>when the binary doesn&apos;t build. Gooze leaves out the mutants the compiler
+              names and tries again, and falls back for the package when it can&apos;t tell which
+              ones they are.</li>
+          </ul>
+          <p>There is nothing to turn on. <code>--verbose</code> logs{" "}<code>Compiled package mutant schemata</code> for each package, and the reason when it
+            falls back.</p>
+        </div>
+        <div id="flaky">
+          <h2>Flaky tests</h2>
+          <p>A test that fails now and then would kill mutants it never checked. In{" "}<code>v1.9.0+</code>, <code>run.baseline_runs</code> runs each package&apos;s tests
+            that many times without any mutation before its mutants (default <code>1</code>). A
+            test that fails in some of those runs and passes in others is flaky, and{" "}<code>run.flaky</code> says what to do:</p>
+          <ul>
+            <li><code>fail</code> (the default): the package&apos;s mutants are not tested, as
+              with failing tests, and the run exits with code <code>7</code>.</li>
+            <li><code>skip</code>: the package&apos;s mutants are tested without the flaky tests
+              (with <code>-skip</code>, added to a <code>-skip=</code> of your own), so more may
+              survive. The run lists them after the score.</li>
+          </ul>
+          <CodeBlock lang="yaml" code={`run:
+  baseline_runs: 6
+  flaky: skip`} />
+          <CodeBlock lang="text" code={`tests of . fail in 4 of 6 runs without any mutation (7 mutants)
+
+Fix the flaky tests, or set run.flaky to skip to test the mutants without them, then run gooze again.`} />
+          <CodeBlock lang="text" code="Flaky tests skipped: .: TestFlaky (failed in 5 of 6 runs)." />
+          <p>A flaky failure that names no test, such as a panic, can&apos;t be skipped and fails
+            as with <code>fail</code>. To also retest mutants that time out, see{" "}<a href="#timeout-retries">Retry timeouts</a>.</p>
+        </div>
+        <div id="test-selection">
+          <h2>Only the tests that cover a mutant</h2>
+          <p>By default each mutant runs every test of its package. In <code>v1.9.0+</code>,{" "}<code>run.test_selection: covering</code> runs only the tests that run its line:</p>
+          <CodeBlock lang="yaml" code={`run:
+  test_selection: covering`} />
+          <ul>
+            <li>Before the first mutant of a package, Gooze lists its tests and runs each one alone
+              with a coverage profile, to map tests to the code they run. That costs one{" "}<code>go test</code> per test, so the default stays <code>package</code>.</li>
+            <li>A mutant then runs only the tests that ran its line and column, with{" "}<code>-run</code>. A mutant on a line that no test runs is <code>not_covered</code>,
+              except in the <code>deep-copy</code> workspace, where tests may run it in a binary
+              they build.</li>
+            <li>A mutant outside every mapped block, such as a package-level initializer, runs
+              every test. So does every mutant of a package where a test fails alone or the
+              profile is missing.</li>
+          </ul>
+          <p>It assumes no test depends on what another one leaves behind.</p>
+        </div>
+        <div id="after-score">
+          <h2>After the score</h2>
+          <p>In <code>v1.9.0+</code>, a run that tested mutants ends with a line on where the time
+            went: the whole run, the testing of mutants, the average test time per mutant, the
+            time lost in timeouts, and the slowest package and mutant:</p>
+          <Recording name="calc-first-run" title="Recorded end of the first gooze run on calc" />
+          <p>Each report records its mutant&apos;s test time, and{" "}<a href="/docs/cli/report/#view-slowest"><code>gooze report view --slowest N</code></a>{" "}lists the slowest ones.</p>
+          <p>After you add a test and run again, a full run with the cache on compares the mutants
+            it tested with their stored results:</p>
+          <Recording name="calc-fixed-run" title="Recorded end of gooze run after adding the boundary tests" />
+          <ul>
+            <li>A survivor is any mutant that counts against the score: survived, not covered,
+              skipped, or timed out unless <code>threshold.timeouts: killed</code>.</li>
+            <li>It compares the files whose stored hash still matches, which is what a change to
+              tests alone gives. The survivors of edited files are counted as{" "}<code>N in edited files not compared</code>.</li>
+            <li>The killed list names up to 10 places.</li>
+            <li>A sharded or narrowed run, or one with <code>--no-cache</code>, doesn&apos;t
+              print it.</li>
+          </ul>
+        </div>
         <div id="cache">
           <h2>Caching / incremental runs</h2>
           <p>Gooze can reuse stored reports if nothing changed
@@ -491,6 +641,11 @@ gooze run --coverage-profile coverage.out ./...`} />
           <p>A <code>not_covered</code> mutation counts as a
             survivor in the mutation score (it lowers the score like{" "}<code>survived</code>) but is tallied
             separately. The default is empty, which disables the feature. You can also set it with{" "}<code>run.coverage_profile</code> in{" "}<code>gooze.yaml</code> or{" "}<code>GOOZE_RUN_COVERAGE_PROFILE</code>.</p>
+          <p>In <code>v1.9.0+</code>, a coverage flag in <code>GOFLAGS</code> (<code>-cover</code>,{" "}<code>-coverpkg</code>, <code>-coverprofile</code>, <code>-covermode</code>), from the
+            environment or saved with <code>go env -w</code>, stops a run with exit code{" "}<code>2</code>. With it, <code>go test</code> ignores the overlay, so every mutant
+            would survive:</p>
+          <CodeBlock lang="text" code="GOFLAGS: -cover makes go test ignore gooze's overlay, so no mutant would be tested; unset it for gooze" />
+          <p>Produce the profile in its own step, as above. <code>--estimate</code> and{" "}<code>--ignored</code> run no tests and don&apos;t check it.</p>
           <div id="coverage-conditions">
             <h3>Conditions of untested branches</h3>
             <p>In <code>v1.8.0+</code>, the mutants of a condition are also reported as{" "}<code>not_covered</code>, without running tests, when the profile shows that the code it
@@ -498,6 +653,12 @@ gooze run --coverage-profile coverage.out ./...`} />
               error, the finding is the missing test, not a weak one.</p>
             <p>Some of those mutants would be killed if they ran, because they enter the block, so the
               score can come out lower than before.{" "}<code>--coverage-conditions=false</code> (<code>run.coverage_conditions: false</code>) runs them as before.</p>
+          </div>
+          <div id="diff-coverage">
+            <h3>Coverage without a profile in a diff run</h3>
+            <p>In <code>v1.9.0+</code>, <code>run.diff_coverage: true</code> makes a{" "}<a href="#diff"><code>--diff</code></a> run run each package&apos;s tests once with a
+              coverage profile, before its first mutant. Mutants on changed lines that no test runs
+              are reported as <code>not_covered</code> without being tested. See{" "}<a href="/docs/usage/diff-mode/#diff-coverage">Untested changed lines</a>.</p>
           </div>
         </div>
         <div id="shard">

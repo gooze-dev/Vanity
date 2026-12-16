@@ -96,8 +96,8 @@ go install gooze.dev/pkg/goozels/cmd/goozels@latest`} />
             header, and a hint about mutants that can&apos;t change behavior:</p>
           <Recording name="calc-hook-claude" title="Recorded output of the goozels Claude Code hook after an edit of calc.go" />
           <p>Both survivors point at the bound checks: no test calls <code>InRange</code> with{" "}<code>n</code> equal to <code>lo</code> or <code>hi</code>. Once Claude adds those
-            two boundary tests and reruns gooze, the score line reads:</p>
-          <Recording name="calc-fixed-run" title="Recorded last line of gooze run after adding the boundary tests" />
+            two boundary tests and reruns gooze, the run ends like this:</p>
+          <Recording name="calc-fixed-run" title="Recorded end of gooze run after adding the boundary tests" />
           <p>When the file changed since gooze last ran, the results say so and give the
             rerun command instead of pointing at lines that moved. Later edits of the
             same file in a session get a one-line summary until the results change.</p>
